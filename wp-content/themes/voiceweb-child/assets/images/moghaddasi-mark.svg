@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="نشان محمود مقدسی">
+<rect width="72" height="72" rx="19" fill="#174c41"/>
+<path d="M13 21c8-4 16-3 23 3v29c-8-7-15-9-23-6V21Z" fill="#f3e7d2"/>
+<path d="M59 21c-8-4-16-3-23 3v29c8-7 15-9 23-6V21Z" fill="#d7ae69"/>
+<path d="M36 25v29M18 29c5-1 10 0 13 3M41 32c4-3 9-4 13-3M18 37c5-1 10 0 13 3M41 40c4-3 9-4 13-3" stroke="#174c41" stroke-linecap="round" stroke-width="2.1" fill="none"/>
+<path d="M25 14c8-5 15-5 22 0" fill="none" stroke="#d7ae69" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

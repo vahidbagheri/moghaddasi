@@ -1,0 +1,5 @@
+
+/* Scope custom course discovery; do not override the original VoiceWeb storefront. */
+.mm-voiceweb-advisor { margin-block: 36px 56px; }
+.mm-voiceweb-advisor .mm-advisor { max-width: 100%; }
+.mm-voiceweb-advisor .vw-store-heading p { max-width: 50rem; }

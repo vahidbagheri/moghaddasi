@@ -1,0 +1,115 @@
+@use '../abstracts/tokens' as *;
+
+.vw-home {
+  --store-green: #183c32; --store-ink: #192922; --store-muted: #757971; --store-border: #e7e3dc;
+  color: var(--store-ink); background: #faf8f4; font-family: $font-family; padding-block: 25px 70px; overflow: clip;
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p { margin: 0; }
+  a { color: inherit; }
+  svg { width: 20px; height: 20px; flex-shrink: 0; }
+  :is(a, button, summary):focus-visible { outline: 3px solid #799186; outline-offset: 4px; }
+  button { font: inherit; }
+}
+.vw-store-container { max-width: 1360px; padding-inline: 36px; margin-inline: auto; }
+.vw-store-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.vw-store-button, .vw-store-link { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 44px; font-size: 12px; font-weight: 650; }
+.vw-store-button { border: 1px solid var(--store-green); padding: 10px 22px; border-radius: 30px; background: var(--store-green); color: #fff !important; transition: background .2s, transform .2s; &:hover { background: #2a4b40; transform: translateY(-1px); } &--light { background: #f5f1e8; color: #193b30 !important; border-color: #f5f1e8; } }
+.vw-store-link svg { width: 16px; height: 16px; }
+[dir='ltr'] .vw-store-link svg, [dir='ltr'] .vw-store-button svg, [dir='ltr'] .vw-store-category > i svg { transform: scaleX(-1); }
+.vw-store-eyebrow { display: block; font-size: 9px; letter-spacing: 2.3px; color: #81847a; line-height: 1.7; margin-bottom: 14px; }
+.vw-store-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 21px; h2 { font-size: 23px; font-weight: 800; line-height: 1.5; } p { color: var(--store-muted); font-size: 12px; line-height: 1.9; margin-top: 6px; } }
+.vw-store-section { margin-top: 44px; scroll-margin-top: 125px; }
+
+.vw-store-hero { border: 1px solid #ece7de; background: #f1eee8; border-radius: 24px; overflow: hidden; position: relative; isolation: isolate; }
+.vw-store-hero__stage, .vw-store-hero__copy { touch-action: pan-y; }
+.vw-store-hero__slide { display: grid; grid-template-columns: .8fr 1.2fr; min-height: 435px; animation: vw-store-fade .35s ease-out; }
+@keyframes vw-store-fade { from { opacity: .35; } to { opacity: 1; } }
+.vw-store-hero__stage { grid-column: 2; grid-row: 1; position: relative; min-width: 0; > picture { display: block; height: 100%; width: 100%; } }
+.vw-store-hero__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vw-store-hero__copy { grid-column: 1; grid-row: 1; align-self: center; padding: 50px 46px 85px; h1, h2 { font-size: clamp(31px, 3.1vw, 44px); line-height: 1.55; font-weight: 850; letter-spacing: -.7px; } > p { margin-top: 20px; color: #696e64; font-size: 13px; line-height: 2.1; max-width: 330px; } }
+.vw-store-hero__actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 25px; }
+.vw-store-hero--single .vw-store-hero__copy { padding-block: 40px; }
+.vw-store-hero__slide[data-tone='rose'] { background: #f0e6de; }
+.vw-store-hero__slide[data-tone='ink'] { background: #183c32; color: #fcfaf4; .vw-store-eyebrow, .vw-store-hero__copy > p { color: #c9d3c5; } .vw-store-button { background: #f5f1e8; border-color: #f5f1e8; color: #183c32 !important; } }
+.vw-store-hero__float { display: block; position: absolute; width: 96px; aspect-ratio: 1; padding: 5px; background: #ffffff7d; border: 1px solid #ffffffcf; border-radius: 15px; box-shadow: 0 8px 16px #38311f12; backdrop-filter: blur(3px); pointer-events: none; animation: vw-store-float 8s ease-in-out infinite; img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; } &--1 { top: 16px; inset-inline-start: 10px; transform: rotate(8deg); } &--2 { top: 44px; inset-inline-end: 17px; transform: rotate(-9deg); animation-delay: -3s; } &--3 { bottom: 14px; inset-inline-start: 20px; width: 75px; transform: rotate(-6deg); animation-delay: -5s; } }
+@keyframes vw-store-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+.vw-store-hero__controls { position: absolute; inset-inline-start: 46px; bottom: 20px; display: flex; align-items: center; gap: 12px; z-index: 3; > button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #21392e; cursor: pointer; box-shadow: 0 2px 7px #382e1810; } > span { font-size: 9px; color: #89877d; margin-inline-start: 12px; direction: ltr; letter-spacing: 2px; } [data-vw-pause] { width: auto; padding-inline: 12px; font-size: 9px; border-radius: 20px; } }
+.vw-store-hero__dots { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; button { display: grid; place-items: center; flex: 0 0 44px; height: 44px; width: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; i { width: 26px; height: 2px; background: #d8d5cc; } &[aria-pressed='true'] i { background: #254333; } } }
+.vw-store-hero [data-vw-previous] { position: static; width: 44px; height: 44px; clip-path: none; overflow: visible; }
+.vw-store-collections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.vw-store-collection { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); border-radius: 17px; background: #f1ece2; overflow: hidden; }
+.vw-store-collection__image { grid-column: 2; grid-row: 1; min-width: 0; background: #e9dfd2; img { display: block; width: 100%; height: 100%; object-fit: cover; } }
+.vw-store-collection__copy { grid-column: 1; grid-row: 1; align-self: center; padding: 24px; h2 { font-size: clamp(18px, 2.2vw, 25px); line-height: 1.55; font-weight: 800; } p { font-size: 12px; color: #5f6257; line-height: 1.9; margin-top: 8px; } a { margin-top: 14px; font-size: 11px; min-height: 44px; padding: 8px 13px; } }
+.vw-store-collection[data-tone='rose'] { background: #efe2d8; }
+.vw-store-collection[data-tone='ink'] { background: #183c32; color: #fcfaf4; .vw-store-collection__copy p { color: #c9d3c5; } .vw-store-button { background: #f5f1e8; border-color: #f5f1e8; color: #183c32 !important; } }
+.vw-store-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 15px; }
+.vw-store-category { display: flex; flex-direction: column; align-items: center; text-align: center; background: #f0ede7; border: 1px solid transparent; border-radius: 13px; min-width: 0; padding: 9px 10px 10px; transition: border-color .2s; &:hover { border-color: #d2d4c8; } strong { font-size: 12px; margin-top: 8px; } > span:not([class]) { color: #85877e; font-size: 10px; line-height: 1.7; margin-top: 5px; } > i { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 2px; svg { width: 25px; height: 25px; padding: 5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px #30261a0d; } } }
+.vw-store-category__image { display: block; width: 100%; aspect-ratio: 1.18; overflow: hidden; border-radius: 9px; img { width: 100%; height: 100%; object-fit: cover; } }
+.vw-home ul.vw-product-grid { grid-template-columns: repeat(var(--vw-grid-columns, 6), minmax(0, 1fr)); margin-block: 0; gap: 16px; }
+.vw-store-countdown { display: flex; align-items: center; gap: 12px; color: #5b655b; > span:first-child { font-size: 11px; } time { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 2px 8px; text-align: center; min-width: 182px; b { display: block; font-size: 17px; font-weight: 650; line-height: 1.6; background: #eeebe3; border-radius: 7px; padding: 5px 7px; grid-row: 1; } small { font-size: 8px; grid-row: 2; } } }
+.vw-store-editorial { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; margin-top: 34px; }
+.vw-store-story { display: grid; grid-template-columns: 1.1fr .9fr; min-width: 0; overflow: hidden; background: #f2efe8; border-radius: 17px; }
+.vw-store-story__image { min-width: 0; img { display: block; width: 100%; height: 100%; object-fit: cover; } }
+.vw-store-story__copy { padding: 32px 26px; align-self: center; .vw-store-eyebrow { font-size: 8px; } h2 { font-size: 23px; line-height: 1.65; font-weight: 800; } p { font-size: 12px; line-height: 2; color: #7b7d74; margin-top: 10px; } a { margin-top: 8px; } }
+.vw-store-new-collection { position: relative; min-height: 275px; border-radius: 17px; background: #233b2d; color: #fff; padding: 32px 28px; overflow: hidden; > div:not([class]) { position: relative; z-index: 1; max-width: 61%; } h2 { font-size: 26px; line-height: 1.6; font-weight: 800; } p { color: #d3d8cb; font-size: 11px; line-height: 2; margin-top: 9px; } .vw-store-eyebrow { color: #bac5b6; font-size: 8px; } a { margin-top: 15px; font-size: 10px; padding: 10px 15px; } }
+.vw-store-new-collection__image { position: absolute; inset: 0; img { width: 100%; height: 100%; object-fit: cover; } &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg,#1d3529e8 0%,#1d3529d9 32%,#1d35294d 70%); } }
+.vw-store-about { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; gap: 0; overflow: hidden; background: #f0ede5; border-radius: 22px; margin-top: 44px; }
+.vw-store-about__image { min-width: 0; min-height: 380px; img { display: block; width: 100%; height: 100%; object-fit: cover; } }
+.vw-store-about__copy { padding: 45px; h2 { font-size: 30px; line-height: 1.6; font-weight: 800; } > p { font-size: 13px; color: #74776e; line-height: 2.1; margin-top: 13px; } > a { margin-top: 20px; } }
+.vw-store-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 25px; > div { svg { color: #547260; width: 23px; height: 23px; } strong { display: block; font-size: 12px; margin-top: 8px; } p { margin-top: 4px; color: #85877d; font-size: 10px; line-height: 1.9; } } }
+.vw-store-posts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; }
+.vw-store-post { border-radius: 16px; overflow: hidden; border: 1px solid #e8e4dc; background: #f6f3ee; > div { padding: 20px; } time { font-size: 10px; color: #909085; } h3 { font-size: 15px; line-height: 1.9; margin-top: 11px; a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } } p { color: #7b8075; font-size: 12px; line-height: 1.9; margin-top: 9px; } .vw-store-link { font-size: 11px; margin-top: 9px; } }
+.vw-store-post__image { display: block; aspect-ratio: 1.65; img { width: 100%; height: 100%; object-fit: cover; } }
+.vw-store-faq { display: grid; grid-template-columns: 1fr 1.3fr; gap: 60px; border-top: 1px solid #e4e0d7; margin-top: 46px; padding-top: 34px; h2 { font-size: 25px; font-weight: 800; } > div > p { color: #7d8276; font-size: 12px; margin-top: 11px; } details { border-bottom: 1px solid #e0ded5; summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; min-height: 64px; padding: 12px 0; font-size: 13px; &::-webkit-details-marker { display: none; } svg { width: 16px; height: 16px; } } > div { color: #7b8075; font-size: 12px; line-height: 2; padding-bottom: 19px; } &[open] summary svg { transform: rotate(45deg); } } }
+.vw-about-page__heading { text-align: center; padding-block: 40px 10px; max-width: 750px; margin-inline: auto; h1 { font-size: 40px; font-weight: 800; } p { font-size: 14px; color: #7c8176; line-height: 2.2; margin-top: 16px; } }
+.vw-about-page__content { max-width: 830px; margin: 45px auto; color: #515f52; font-size: 15px; line-height: 2.4; h2 { color: #223b2d; font-size: 26px; margin-block: 24px 12px; } p { margin-bottom: 18px; } }
+
+@media (max-width: 1199px) {
+  .vw-store-container { padding-inline: 24px; }
+  .vw-store-hero__copy { padding-inline: 30px; h1, h2 { font-size: 34px; } }
+  .vw-store-hero__controls { inset-inline-start: 30px; }
+  .vw-store-collections { gap: 16px; }
+  .vw-store-collection__copy { padding-inline: 18px; }
+  .vw-store-categories { gap: 10px; }
+  .vw-home ul.vw-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .vw-store-editorial { grid-template-columns: 1fr 1fr; }
+  .vw-store-story { grid-template-columns: 1fr; }
+  .vw-store-story__image { height: 165px; }
+  .vw-store-story__copy { padding: 24px; }
+  .vw-store-about__copy { padding: 30px; }
+}
+@media (max-width: 767px) {
+  .vw-home { padding-block: 16px 40px; }
+  .vw-store-container { padding-inline: 16px; }
+  .vw-store-hero { border-radius: 21px; }
+  .vw-store-hero__slide { display: flex; flex-direction: column; min-height: 0; }
+  .vw-store-hero__copy { padding: 32px 26px 20px; order: 0; h1, h2 { font-size: 32px; line-height: 1.5; } > p { font-size: 12px; line-height: 1.9; margin-top: 12px; } }
+  .vw-store-hero--single .vw-store-hero__copy { padding-block: 26px; }
+  .vw-store-hero--single .vw-store-hero__stage { height: auto; aspect-ratio: 3 / 2; }
+  .vw-store-hero__actions { margin-top: 19px; }
+  .vw-store-hero__stage { height: 275px; order: 1; }
+  .vw-store-hero__controls { inset-inline-start: 20px; bottom: 13px; width: calc(100% - 40px); padding-inline: 8px; background: #faf8f3d9; border-radius: 30px; gap: 8px; flex-wrap: wrap; > span { margin-inline-start: 4px; font-size: 8px; white-space: nowrap; } > button { flex-shrink: 0; width: 44px; height: 44px; background: transparent; box-shadow: none; } .vw-store-hero__dots { flex: 1; } [data-vw-pause] { flex-basis: 100%; } }
+  .vw-store-hero__float { width: 61px; border-radius: 11px; padding: 3px; &--1 { top: 15px; } &--2 { top: 30px; } &--3 { display: none; } }
+  .vw-store-collections { grid-template-columns: 1fr; gap: 14px; margin-top: 17px; }
+  .vw-store-collection__copy { padding: 16px 13px; p { font-size: 11px; } }
+  .vw-store-section { margin-top: 31px; }
+  .vw-store-heading { gap: 10px; margin-bottom: 17px; h2 { font-size: 20px; } p { font-size: 10px; } > a { font-size: 10px; gap: 5px; } }
+  .vw-store-categories { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; gap: 10px; padding-block: 2px 9px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: thin; }
+  .vw-store-category { flex: 0 0 118px; scroll-snap-align: start; padding: 8px 7px; strong { font-size: 10px; } > span:not([class]) { font-size: 9px; } }
+  .vw-home ul.vw-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .vw-store-countdown { order: 3; width: 100%; justify-content: space-between; time { min-width: 165px; b { font-size: 15px; padding: 4px 8px; } } }
+  .vw-store-editorial { grid-template-columns: 1fr; gap: 16px; margin-top: 30px; }
+  .vw-store-story { grid-template-columns: 1fr 1fr; }
+  .vw-store-story__image { height: auto; min-height: 220px; }
+  .vw-store-story__copy { padding: 24px 17px; h2 { font-size: 20px; } p { font-size: 10px; } .vw-store-eyebrow { font-size: 7px; letter-spacing: 1px; } }
+  .vw-store-new-collection { min-height: 240px; padding: 26px 23px; h2 { font-size: 25px; } }
+  .vw-store-about { grid-template-columns: 1fr; margin-top: 31px; border-radius: 17px; }
+  .vw-store-about__image { min-height: 0; height: 225px; }
+  .vw-store-about__copy { padding: 30px 25px; h2 { font-size: 27px; } > p { font-size: 12px; } }
+  .vw-store-posts { grid-template-columns: 1fr; gap: 17px; }
+  .vw-store-faq { grid-template-columns: 1fr; gap: 24px; margin-top: 31px; padding-top: 27px; h2 { font-size: 23px; } }
+  .vw-about-page__heading { padding-top: 20px; h1 { font-size: 30px; } }
+  .vw-about-page__content { font-size: 13px; line-height: 2.3; }
+}
+@media (prefers-reduced-motion: reduce) { .vw-home *, .vw-home *::before, .vw-home *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

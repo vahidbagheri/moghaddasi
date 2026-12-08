@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="780" viewBox="0 0 720 780">
+<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e5eee4"/><stop offset="1" stop-color="#cadacf"/></linearGradient></defs>
+<rect width="720" height="780" rx="22" fill="url(#g)"/><circle cx="605" cy="145" r="220" fill="#f3f5e9" opacity=".55"/>
+<circle cx="126" cy="690" r="252" fill="#769f8d" opacity=".12"/>
+<g transform="translate(170 226) scale(5.3)" stroke-width="1.3"><path d="M13 21c8-4 16-3 23 3v29c-8-7-15-9-23-6V21Z" fill="#f8f6ec"/><path d="M59 21c-8-4-16-3-23 3v29c8-7 15-9 23-6V21Z" fill="#c6a674"/><path d="M36 25v29M18 29c5-1 10 0 13 3M41 32c4-3 9-4 13-3M18 37c5-1 10 0 13 3M41 40c4-3 9-4 13-3" stroke="#326050" fill="none" stroke-linecap="round"/></g>
+<rect x="95" y="630" width="530" height="1" fill="#b9c9b9"/>
+<text x="360" y="677" text-anchor="middle" fill="#396856" font-family="Tahoma,sans-serif" font-size="29" font-weight="bold">دوره‌های محمود مقدسی</text>
+<text x="360" y="712" text-anchor="middle" fill="#71897a" font-family="Arial,sans-serif" font-size="15" letter-spacing="3">LEARNING COLLECTION</text>
+</svg>

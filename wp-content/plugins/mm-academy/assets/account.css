@@ -1,0 +1,124 @@
+/*
+ * Academy customer access portal v1.2 — no mutations to commerce/licensing logic.
+ * Accessible RTL cards, real Woo order views, action hierarchy and mobile behavior.
+ */
+.mm-learning-library,.mm-license-card,.mm-license-upgrade-status { direction:rtl; font-family:inherit; }
+.mm-learning-library{width:100%;max-width:1180px;min-width:0;color:#253f36;line-height:1.9}
+.mm-learning-library *,.mm-license-card *{box-sizing:border-box}
+.mm-learning-library :is(a,button,summary):focus-visible,.mm-license-card :is(a,button,summary):focus-visible{outline:3px solid #a48a61;outline-offset:3px}
+.mm-library-header {display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;padding:29px 32px;margin:0 0 24px;border:1px solid #dde6df;border-radius:22px;background:linear-gradient(112deg,#eef4ef 0,#f8f8f1 63%,#fff 100%)}
+.mm-library-kicker{display:block;color:#a58050;font-size:12px;font-weight:700;letter-spacing:.02em;margin-bottom:8px}
+.mm-library-header h2{color:#193d32;margin:0 0 6px;font-size:clamp(23px,2.4vw,31px);font-weight:850;line-height:1.5}
+.mm-library-header p{margin:0;color:#65776b;font-size:13px;line-height:2;max-width:620px}
+.mm-library-summary{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:143px;border-radius:17px;border:1px solid #dae7dc;padding:15px 20px;background:#fff}
+.mm-library-summary span{font-size:11px;color:#718478}
+.mm-library-summary strong{font-size:33px;font-weight:850;color:#255a49;line-height:1.5}
+.mm-library-empty{text-align:center;border:1px dashed #cbd9ce;border-radius:20px;padding:40px 24px;background:#fff}
+.mm-library-empty>span{display:block;font-size:44px;color:#a8b9ac}
+.mm-library-empty h3{margin:8px 0;color:#254d41}
+.mm-library-empty p{color:#6e7c73}
+.mm-library-empty .button{display:inline-flex!important;background:#225b49!important;color:#fff!important;padding:10px 24px!important;border-radius:12px!important;height:auto!important}
+.mm-license-card{display:block;max-width:100%;padding:0!important;margin:24px 0!important;background:#fff!important;border:1px solid #dfe7df!important;border-radius:21px!important;box-shadow:0 10px 34px rgba(19,61,44,.045);overflow:hidden;color:#263f35;line-height:1.9}
+.mm-license-card__head{display:flex;gap:15px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:23px 26px;background:#fff;border-bottom:1px solid #e8eee8}
+.mm-license-card__identity{display:flex;gap:15px;align-items:center;min-width:0;flex:1}
+.mm-license-card__cover{width:72px;height:80px;object-fit:cover;border-radius:13px;background:#e8efe7;flex:0 0 72px}
+.mm-license-card__cover--fallback{display:grid;place-items:center;font-size:34px;color:#a1b9a7;background:linear-gradient(145deg,#dae6df,#eef1e8)}
+.mm-license-card .mm-eyebrow{font-size:11px;letter-spacing:0;color:#a17e4f;display:block;font-weight:700;line-height:1.6}
+.mm-license-card__head h3{margin:5px 0 5px;color:#203e34;font-size:clamp(17px,1.8vw,22px);font-weight:850;line-height:1.65}
+.mm-license-course-link{font-size:12px;color:#26725b;text-decoration:none}
+.mm-license-course-link:hover{text-decoration:underline}
+.mm-status{font-size:11px;padding:6px 11px;background:#fff3d8;color:#825e25;border-radius:20px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;margin-top:3px}
+.mm-status__dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.mm-status-active{background:#e2f5e7;color:#267348}
+.mm-status-review{background:#fff1dd;color:#956333}
+.mm-status-pending{background:#e7f0f9;color:#346584}
+.mm-license-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#f8faf8!important;margin:0!important;padding:0 22px!important;border-bottom:1px solid #e7ede7;border-radius:0!important}
+.mm-license-metric{display:flex;flex-direction:column;gap:2px;min-width:0;padding:16px 21px;position:relative}
+.mm-license-metric+ .mm-license-metric:before{content:'';position:absolute;inset-block:21px;right:0;width:1px;background:#e0e8e2}
+.mm-license-metric span{font-size:11px;color:#75867a}
+.mm-license-metric strong{font-size:16px;line-height:1.6;color:#184d3e}
+.mm-license-secret{padding:25px 26px 26px}
+.mm-license-secret__heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.mm-license-secret h4,.mm-license-platforms h4{font-size:16px;font-weight:850;line-height:1.7;color:#264b3c;margin:0 0 5px}
+.mm-license-secret p,.mm-license-platforms__head p{font-size:12px;color:#758479;line-height:1.85;margin:0;max-width:600px}
+.mm-license-secret__tag{background:#e9f4ed;color:#3b7553;border-radius:16px;padding:5px 10px;font-size:11px;white-space:nowrap}
+.mm-license-secret__code{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:16px}
+.mm-license-key{font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace!important;direction:ltr;unicode-bidi:plaintext;text-align:left;width:100%;min-width:0;min-height:64px;max-height:140px;margin:0!important;resize:vertical;padding:12px 14px;border:1px solid #d7e3dc!important;border-radius:12px!important;background:#f8faf8!important;color:#184437!important;box-shadow:none!important;letter-spacing:.03em}
+.mm-license-card .button{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:7px;font:inherit!important;line-height:1.65!important;height:auto!important;min-height:42px;padding:8px 15px!important;border-radius:11px!important;border:1px solid #d5e0d7!important;background:#fff!important;color:#285d4a!important;white-space:normal;cursor:pointer;text-decoration:none!important;box-shadow:none!important}
+.mm-license-card .button:hover{background:#eff6f0!important;border-color:#a6c5b2!important}
+.mm-license-card .mm-button-copy{border-color:#225b4a!important;background:#225b4a!important;color:#fff!important;white-space:nowrap!important;padding-inline:19px!important;min-height:48px}
+.mm-license-card .mm-button-copy:hover{background:#174737!important}
+.mm-license-help-link{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#315d4d;margin-top:13px;text-decoration:none}
+.mm-license-help-link:hover{text-decoration:underline}
+.mm-license-secret__waiting{margin-top:15px!important;padding:14px 16px;border:1px solid #eee3c5;background:#fff8e9;border-radius:11px;color:#806832!important}
+.mm-license-platforms{padding:23px 26px;border-top:1px solid #e5ece6}
+.mm-license-platforms__head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin-bottom:15px}
+.mm-license-total{font-size:12px;font-weight:700;background:#eaf1ec;padding:7px 12px;color:#34634f;border-radius:22px;white-space:nowrap}
+.mm-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.mm-platform{display:flex;flex-direction:column;gap:13px;min-width:0;padding:16px;border:1px solid #dfe8df;border-radius:14px;background:#fcfdfb}
+.mm-platform__heading{display:flex;align-items:center;gap:12px}
+.mm-platform__icon{display:grid;place-items:center;flex:0 0 45px;width:45px;height:45px;font:750 11px/1 sans-serif;color:#265a4a;background:#e9f2eb;border-radius:11px;letter-spacing:.03em}
+.mm-platform__heading h5{font-size:15px;font-weight:800;line-height:1.7;margin:0;color:#28483a}
+.mm-platform__heading span:not(.mm-platform__icon){font-size:11px;color:#7a877c}
+.mm-platform__quota{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f1f5f0}
+.mm-platform__quota span{color:#6f7e71;font-size:11px}
+.mm-platform__quota strong{color:#205d47;font-size:13px;white-space:nowrap}
+.mm-platform__form{padding:0;margin:0!important}
+.mm-platform__upgrade{width:100%;justify-content:space-between!important;border-color:#cddccf!important}
+.mm-platform__upgrade span{font-weight:800;display:inline-flex;gap:5px;align-items:center}
+.mm-platform__unavailable{font-size:11px;color:#8f9188}
+.mm-device-notice{margin:13px 0 0!important;color:#78877b;font-size:11px;line-height:1.95}
+.mm-license-card__footer{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e7ece7;background:#f8faf7;padding:16px 26px}
+.mm-license-again{margin:0!important;flex:0 1 auto}
+.mm-license-recheck{font-size:12px!important}
+.mm-license-help{flex:1;min-width:210px;align-self:center;max-width:360px;text-align:right;font-size:12px;color:#426554}
+.mm-license-help summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:7px;list-style:none;font-weight:700}
+.mm-license-help summary::before{content:'؟';display:inline-grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border-radius:50%;color:#fff;background:#9caa9e}
+.mm-license-help summary::-webkit-details-marker{display:none}
+.mm-license-help ol{padding:12px 21px;margin:8px 0 0;border-radius:12px;background:#fff;color:#5d6e5f;border:1px solid #e4ebe3}
+.mm-owned-sections{border:1px solid #e1e9e2;border-radius:14px;margin:-8px 0 28px;padding:0 18px;background:#fbfcfa;color:#4f6c59}
+.mm-owned-sections summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:10px;list-style:none;padding:14px 2px;font-weight:750;font-size:13px}
+.mm-owned-sections summary::-webkit-details-marker{display:none}
+.mm-owned-sections summary:after{content:'+';font-size:18px;margin-inline-start:auto}
+.mm-owned-sections[open] summary:after{content:'−'}
+.mm-owned-sections__count{font-size:11px;color:#6b816e;background:#ebf1eb;border-radius:16px;padding:2px 9px}
+.mm-owned-sections ul{margin:0 0 18px;padding:7px 25px 0;font-size:13px;color:#4e6858;columns:2;column-gap:35px}
+.mm-owned-sections li{break-inside:avoid;padding:3px 0}
+.mm-license-upgrade-status{border:1px solid #dce9df;background:#f6faf6;border-radius:14px;padding:17px 20px;margin-top:20px}
+.mm-license-upgrade-status h3{font-size:16px;margin:0 0 5px;color:#245c47}
+.mm-license-upgrade-status p{margin:0;color:#55725d}
+.woocommerce-orders-table__cell-mm_license{white-space:normal!important}
+.mm-order-access{display:inline-flex;gap:5px;flex-direction:column;max-width:170px}
+.mm-order-access .mm-order-access__badge{font-size:11px;padding:4px 8px;border-radius:8px;background:#eef4ee;color:#4b6c56;font-weight:750}
+.mm-order-access .mm-order-access__badge--pending{background:#fff4e3;color:#836b35}
+.mm-order-access a{color:#215c47;text-decoration:underline;text-underline-offset:3px;white-space:normal;font-size:12px}
+body.woocommerce-account .woocommerce-orders-table__cell-mm_license{font-size:12px}
+@media(min-width:1050px){
+  body.woocommerce-account .woocommerce-MyAccount-content:has(.mm-learning-library){width:calc(100% - 255px);max-width:100%;min-width:0}
+}
+@media(max-width:850px){
+  .mm-license-platforms__head{flex-direction:column}
+  .mm-platform-grid{grid-template-columns:1fr}
+  .mm-library-header{padding:22px}
+}
+@media(max-width:590px){
+  .mm-library-header{align-items:flex-start;gap:13px;padding:20px}
+  .mm-library-summary{min-width:100%;flex-direction:row;gap:15px;justify-content:flex-start;padding:9px 16px}
+  .mm-library-summary strong{font-size:21px}
+  .mm-license-card__head{padding:17px 16px;gap:12px}
+  .mm-license-card__cover{width:55px;height:61px;flex-basis:55px}
+  .mm-license-card__head h3{font-size:17px}
+  .mm-license-metrics{grid-template-columns:1fr 1fr;padding:5px 14px!important}
+  .mm-license-metric{padding:12px 10px}
+  .mm-license-metric:nth-child(3){grid-column:span 2;border-top:1px solid #e1e8e2}
+  .mm-license-metric+ .mm-license-metric:before{display:none}
+  .mm-license-secret,.mm-license-platforms{padding:18px 16px}
+  .mm-license-secret__code{grid-template-columns:1fr}
+  .mm-license-card .mm-button-copy{width:100%}
+  .mm-license-card__footer{padding:14px 16px}
+  .mm-license-again{flex:1 1 100%}
+  .mm-license-recheck{width:100%}
+  .mm-owned-sections ul{columns:1}
+  .mm-status{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.mm-license-card *{scroll-behavior:auto!important}}

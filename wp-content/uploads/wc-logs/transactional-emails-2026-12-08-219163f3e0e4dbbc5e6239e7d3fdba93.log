@@ -1,0 +1,8 @@
+2026-12-08T19:28:44+00:00 INFO Email "admin_payment_gateway_enabled" sent CONTEXT: {"email_type":"admin_payment_gateway_enabled","status":"sent","recipient":"academy_admin","VoiceWeb\\Payments\\Gateway_Card":null}
+2026-12-08T19:40:59+00:00 INFO Email "new_order" for order #112 sent CONTEXT: {"email_type":"new_order","status":"sent","recipient":"academy_admin","order":112}
+2026-12-08T19:40:59+00:00 INFO Email "customer_on_hold_order" for order #112 sent CONTEXT: {"email_type":"customer_on_hold_order","status":"sent","recipient":"academy_admin","order":112}
+2026-12-08T19:41:45+00:00 INFO Email "customer_invoice" for order #112 sent CONTEXT: {"email_type":"customer_invoice","status":"sent","recipient":"academy_admin","order":112}
+2026-12-08T19:42:08+00:00 INFO Email "customer_completed_order" for order #112 sent CONTEXT: {"email_type":"customer_completed_order","status":"sent","recipient":"academy_admin","order":112}
+2026-12-08T19:58:15+00:00 INFO Email "new_order" for order #117 sent CONTEXT: {"email_type":"new_order","status":"sent","recipient":"academy_admin","order":117}
+2026-12-08T19:58:15+00:00 INFO Email "customer_on_hold_order" for order #117 sent CONTEXT: {"email_type":"customer_on_hold_order","status":"sent","recipient":"academy_admin","order":117}
+2026-12-08T19:58:56+00:00 INFO Email "customer_completed_order" for order #117 sent CONTEXT: {"email_type":"customer_completed_order","status":"sent","recipient":"academy_admin","order":117}
