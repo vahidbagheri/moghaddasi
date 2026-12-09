@@ -47,7 +47,7 @@
         // Server-owned price markup contains only wc_price presentation.
         const price = new DOMParser().parseFromString(result.data.total_html, 'text/html');
         total.textContent = price.body.textContent;
-        count.textContent = `${new Intl.NumberFormat('fa-IR').format(result.data.count)} سرفصل`;
+        count.textContent = `${new Intl.NumberFormat('fa-IR').format(result.data.count)} ${form.dataset.mmBundle === '1' ? 'دوره' : 'سرفصل'}`;
         fingerprint.value = result.data.fingerprint;
         message.textContent = result.data.message || '';
         button.disabled = !result.data.can_purchase;

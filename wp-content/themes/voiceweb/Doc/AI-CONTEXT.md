@@ -1,5 +1,7 @@
 # AI handoff: Moghaddasi Academy on VoiceWeb
 
+> Version 1.6.0 supports selecting individual independent SpotPlayer courses, multiple parts, full package and completion. Read [BUNDLE-SALES.fa.md](BUNDLE-SALES.fa.md) for access schema 4, activation schema 3 and mock-only test evidence. New v3 purchases have one key per component; legacy v1/v2 keys are preserved.
+
 ## Read first
 1. `README.fa.md` (Persian index and constraints)
 2. `HANDOFF.fa.md` (stakeholder intent, project state, open issues)
@@ -12,9 +14,9 @@
 ## User requirements — do not re-interpret
 - Retain the **original VoiceWeb parent theme** storefront functionality, widgets, search, product filters, home layout, account flows, and all existing plugin directories.
 - Remove *old store content and imagery*, **not code modules** required for legacy compatibility.
-- One WooCommerce `simple virtual` **product per course** with many *section records inside product meta*. Buyer chooses one, several, or all sections. Do not create individual Woo products or variations for sections.
+- One WooCommerce `simple virtual` **product per course or package** with many *section/component records inside product meta*. Buyer chooses one, several, or all sections/independent courses. Do not create individual Woo products or variations for sections.
 - IRR and USD prices are **manual, independent**, not exchange-converted.
-- Own section entitlements after paid orders; one SpotPlayer key per **user/course**. New paid sections modify the existing key.
+- Own entitlements after paid orders; single mode updates the existing user/product key; new bundle v3 grants one key per purchased independent SpotPlayer course via license_scope. Existing shared v2 keys remain unchanged.
 - Device caps `p0` total and `p1..p6` platform caps; requests for extra capacity must produce a **paid Woo order** before changing allowed devices. Do not present total allowable as consumed devices.
 - My Courses and order UI: accessible course card, actual key, per-platform caps, duplicate-safe 'request again', upgrade payment flow.
 - AI course advisor uses real available catalogue, validated course IDs, no invented prices.

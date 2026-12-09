@@ -36,7 +36,7 @@ try {
 	mm_editor_check( get_post_meta( $product_id, '_mm_academy_full_irr', true ) === '3000', 'Truncated form cannot change independent full price' );
 	mm_editor_check( count( WC_Admin_Meta_Boxes::$meta_box_errors ) === 1, 'Truncated form produces an actionable admin error' );
 	WC_Admin_Meta_Boxes::$meta_box_errors = array();
-	$_POST = array( 'mm_academy_product_nonce'=>wp_create_nonce( 'mm_academy_product' ), 'mm_sections_complete'=>'1', '_mm_academy_enabled'=>'yes', '_mm_academy_full_irr'=>'۳۰۰۰', '_mm_academy_full_usd'=>'10.50', '_mm_spot_course_id'=>'aaaaaaaaaaaaaaaaaaaaaaaa', 'mm_sections'=>$initial );
+	$_POST = array( 'mm_academy_product_nonce'=>wp_create_nonce( 'mm_academy_product' ), 'mm_sections_complete'=>'1', '_mm_academy_enabled'=>'yes', '_mm_academy_full_irr'=>'۳۰۰۰', '_mm_academy_full_usd'=>'10.50', '_mm_spot_course_id'=>'aaaaaaaaaaaaaaaaaaaaaaaa', 'mm_sections'=>$initial, '_mm_academy_delivery_mode'=>'single', 'mm_license_policy_complete'=>'1', 'mm_license_policy'=>array( 'included'=>2, 'platforms'=>array_fill_keys( array_keys( mm_academy_platforms() ), 2 ), 'price_irr'=>'', 'price_usd'=>'' ) );
 	$_POST['mm_sections'][0]['title'] = 'بخش یک اصلاح‌شده';
 	do_action( 'woocommerce_process_product_meta', $product_id );
 	$saved = mm_academy_sections( $product_id );
@@ -56,6 +56,20 @@ try {
 	do_action( 'woocommerce_process_product_meta', $product_id );
 	$new = mm_academy_sections( $product_id );
 	mm_editor_check( preg_match( '/^s_[a-f0-9]{32}$/D', $new[0]['id'] ) && $new[0]['id']!=='stable_one', 'New rows receive non-reused stable identities within the DB limit' );
+	// Persist an incomplete mode selection through the real native editor hook.
+	$_POST['_mm_academy_delivery_mode'] = 'bundle';
+	$_POST['mm_sections'] = $new;
+	foreach ( $_POST['mm_sections'] as &$row ) { $row['spot_indices'] = $row['single_indices'] ?? $row['spot_indices']; } unset( $row );
+	do_action( 'woocommerce_process_product_meta', $product_id );
+	mm_editor_check( mm_academy_is_bundle( $product_id ), 'Incomplete bundle mode is saved in real product metadata' );
+	mm_editor_check( mm_academy_bundle_setup_pending( $product_id ), 'Incomplete saved bundle is not ready for enrolment' );
+	mm_editor_check( empty( WC_Admin_Meta_Boxes::$meta_box_errors ), 'Missing bundle mappings are not editor save errors' );
+	$_POST['mm_sections'] = array_values( array_filter( mm_academy_sections( $product_id ), static fn( $row ) => ! empty( $row['enabled'] ) && empty( $row['archived'] ) ) );
+	$_POST['mm_sections'][0]['spot_indices'] = $_POST['mm_sections'][0]['single_indices'] ?? '';
+	$_POST['mm_sections'][0]['spot_course_id'] = str_repeat( 'a', 24 );
+	$_POST['mm_sections'][] = array_merge( mm_academy_admin_default_row(), array( 'title'=>'Independent course', 'spot_course_id'=>str_repeat( 'b', 24 ), 'price_irr'=>'1500', 'price_usd'=>'5.25' ) );
+	do_action( 'woocommerce_process_product_meta', $product_id );
+	mm_editor_check( mm_academy_is_bundle( $product_id ) && ! mm_academy_bundle_setup_pending( $product_id ), 'Completing two distinct components opens catalogue setup' );
 	// Match Woo's real admin refund formatting before wc_create_refund. The
 	// manager is browsing IRR; the historical USD order must retain two decimals.
 	$order = wc_create_order( array( 'customer_id'=>$user_id ) ); $orders[] = $order->get_id();

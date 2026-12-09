@@ -138,9 +138,14 @@ function mm_academy_advisor_cards( $recommendations, $catalog ) {
         $owned = mm_academy_owned_sections( $user, $id );
         $remaining = array_values( array_diff( $selected, $owned ) );
         $all_owned = $selected && ! $remaining;
+        if ( $all_owned ) { $remaining = array(); }
         $url = $all_owned ? wc_get_account_endpoint_url( 'my-courses' ) : get_permalink( $id );
         if ( $remaining ) { $url = add_query_arg( array( 'mm_sections' => implode( ',', $remaining ), 'mm_mode' => 'selected' ), $url ); }
         $quote = $remaining ? mm_academy_quote( $id, $remaining, 'selected', $currency, $user ) : null;
+        if ( $remaining && is_wp_error( $quote ) && ! array_diff( $available, array_merge( $remaining, $owned ) ) ) {
+            $full_quote = mm_academy_quote( $id, array(), 'full', $currency, $user );
+            if ( ! is_wp_error( $full_quote ) ) { $quote = $full_quote; $url = get_permalink( $id ); }
+        }
         $price = is_array( $quote ) && isset( $quote['total'] ) ? wp_strip_all_tags( mm_academy_money( $quote['total'], $currency ) ) : '';
         $cards[] = array( 'course_id' => $id, 'title' => $course['title'], 'url' => $url, 'price' => html_entity_decode( $price, ENT_QUOTES, 'UTF-8' ), 'currency' => $currency, 'reason' => wp_html_excerpt( sanitize_text_field( $recommendation['reason'] ?? '' ), 300 ), 'owned' => (bool) $all_owned, 'section_count' => count( $remaining ) );
     }

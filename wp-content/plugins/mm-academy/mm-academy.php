@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Moghaddasi Academy
  * Description: فروش یکپارچه دوره و سرفصل، قیمت مستقل ریال و دلار، دسترسی اسپات‌پلیر و راهنمای انتخاب دوره.
- * Version: 1.4.0
+ * Version: 1.6.1
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Requires Plugins: woocommerce
@@ -11,7 +11,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'MM_ACADEMY_VERSION', '1.4.0' );
+define( 'MM_ACADEMY_VERSION', '1.6.1' );
 define( 'MM_ACADEMY_FILE', __FILE__ );
 define( 'MM_ACADEMY_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MM_ACADEMY_URL', plugin_dir_url( __FILE__ ) );

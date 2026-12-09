@@ -11,6 +11,41 @@ function mm_academy_sections( $product_id ): array {
 	return is_array( $value ) ? array_values( array_filter( $value, 'is_array' ) ) : array();
 }
 
+/** Missing mode is the original, independently sold chapter model. */
+function mm_academy_is_bundle( int $product_id ): bool {
+	return 'bundle' === get_post_meta( $product_id, '_mm_academy_delivery_mode', true );
+}
+
+/** Every bundle component is a distinct SpotPlayer course. Empty range means the whole course. */
+function mm_academy_bundle_limits( array $sections, int $minimum = 2 ) {
+	$limits = array();
+	if ( count( $sections ) > 200 ) { return new WP_Error( 'mm_bundle_mapping', 'تعداد دوره‌های مجموعه بیش از حد مجاز است.' ); }
+	foreach ( $sections as $section ) {
+		if ( ! is_array( $section ) || ! is_string( $section['spot_course_id'] ?? null ) || ! is_string( $section['spot_indices'] ?? '' ) ) { return new WP_Error( 'mm_bundle_mapping', 'اطلاعات دوره‌های مجموعه معتبر نیست.' ); }
+		$spot = strtolower( (string) ( $section['spot_course_id'] ?? '' ) );
+		$range = (string) ( $section['spot_indices'] ?? '' );
+		if ( ! preg_match( '/^[a-f0-9]{24}$/D', $spot ) || isset( $limits[$spot] ) || ( $range !== '' && $range !== '0-' && ! mm_academy_valid_indices( $range ) ) ) {
+			return new WP_Error( 'mm_bundle_mapping', 'هر بخش مجموعه باید شناسه مستقل و معتبر اسپات‌پلیر و محدوده معتبر داشته باشد.' );
+		}
+		$limits[$spot] = $range === '' ? '0-' : $range;
+	}
+	if ( count( $limits ) < $minimum ) { return new WP_Error( 'mm_bundle_mapping', $minimum === 1 ? 'حداقل یک دوره مستقل معتبر لازم است.' : 'مجموعه باید دست‌کم دو دوره مستقل فعال داشته باشد.' ); }
+	ksort( $limits, SORT_STRING );
+	return $limits;
+}
+
+/** A persisted order snapshot must be explicit and have unique stable component IDs. */
+function mm_academy_bundle_snapshot_limits( array $sections, int $minimum = 2 ) {
+	$seen = array();
+	foreach ( $sections as $section ) {
+		if ( ! is_array( $section ) || ! is_string( $section['id'] ?? null ) || ! preg_match( '/^[a-zA-Z0-9_-]{1,64}$/D', $section['id'] ) || isset( $seen[$section['id']] ) || ! is_string( $section['spot_indices'] ?? null ) || $section['spot_indices'] === '' ) {
+			return new WP_Error( 'mm_bundle_mapping', 'نگاشت پارت‌های مجموعه در سفارش کامل و یکتا نیست.' );
+		}
+		$seen[$section['id']] = true;
+	}
+	return mm_academy_bundle_limits( $sections, $minimum );
+}
+
 function mm_academy_valid_currency( $currency ): bool {
 	return in_array( $currency, array( 'IRR', 'USD' ), true );
 }
@@ -51,11 +86,47 @@ function mm_academy_valid_indices( string $value ): bool {
 
 function mm_academy_catalog_version( int $product_id ): string {
 	$data = array( mm_academy_sections( $product_id ), get_post_meta( $product_id, '_mm_academy_full_irr', true ), get_post_meta( $product_id, '_mm_academy_full_usd', true ), get_post_meta( $product_id, '_mm_spot_course_id', true ) );
+	if ( mm_academy_is_bundle( $product_id ) ) { $data[] = 'bundle-v3'; }
 	return hash( 'sha256', wp_json_encode( $data ) );
 }
 
 function mm_academy_available_sections( int $product_id ): array {
 	return array_values( array_filter( mm_academy_sections( $product_id ), static fn( $row ) => ! empty( $row['enabled'] ) && empty( $row['archived'] ) && is_string( $row['id'] ?? null ) && preg_match( '/^[a-zA-Z0-9_-]{1,64}$/D', $row['id'] ) ) );
+}
+
+/** A bundle may be saved before its configuration is complete. Sales stay closed. */
+function mm_academy_bundle_setup_errors( array $rows, array $prices ): array {
+	$active = array_values( array_filter( $rows, static fn( $r ) => ! empty( $r['enabled'] ) && empty( $r['archived'] ) ) );
+	$errors = array();
+	if ( count( $active ) < 2 ) { $errors[] = 'مجموعه باید دست‌کم دو دوره مستقل فعال داشته باشد.'; }
+	$seen = array();
+	foreach ( $active as $row ) {
+		$title = (string) ( $row['title'] ?? '' );
+		$id = strtolower( (string) ( $row['spot_course_id'] ?? '' ) );
+		$range = (string) ( $row['spot_indices'] ?? '' );
+		if ( ! preg_match( '/^[a-f0-9]{24}$/D', $id ) ) { $errors[] = 'شناسه اسپات‌پلیر دوره «' . $title . '» را وارد یا اصلاح کنید.'; }
+		elseif ( isset( $seen[$id] ) ) { $errors[] = 'شناسه اسپات‌پلیر دوره «' . $title . '» تکراری است.'; }
+		$seen[$id] = true;
+		if ( $range !== '' && $range !== '0-' && ! mm_academy_valid_indices( $range ) ) { $errors[] = 'محدوده محتوای دوره «' . $title . '» معتبر نیست.'; }
+	}
+	$limits = mm_academy_bundle_limits( $active );
+	if ( ! $errors && is_wp_error( $limits ) ) { $errors[] = $limits->get_error_message(); }
+	$has_price = false;
+	foreach ( array( 'IRR', 'USD' ) as $currency ) {
+		$key = 'price_' . strtolower( $currency );
+		if ( null !== mm_academy_minor_units( $prices['_mm_academy_full_' . strtolower( $currency )] ?? '', $currency ) ) { $has_price = true; }
+		foreach ( $active as $row ) { if ( null !== mm_academy_minor_units( $row[$key] ?? '', $currency ) ) { $has_price = true; } }
+	}
+	if ( ! $has_price ) { $errors[] = 'حداقل یک قیمت برای مجموعه یا دوره‌های آن وارد کنید.'; }
+	return $errors;
+}
+
+function mm_academy_bundle_setup_pending( int $product_id ): bool {
+	if ( ! mm_academy_is_bundle( $product_id ) ) { return false; }
+	return (bool) mm_academy_bundle_setup_errors( mm_academy_sections( $product_id ), array(
+		'_mm_academy_full_irr' => get_post_meta( $product_id, '_mm_academy_full_irr', true ),
+		'_mm_academy_full_usd' => get_post_meta( $product_id, '_mm_academy_full_usd', true ),
+	) );
 }
 
 /**
@@ -74,6 +145,13 @@ function mm_academy_quote( int $product_id, array $selected, string $mode, strin
 	if ( ! $rows ) { return new WP_Error( 'mm_sections_empty', 'سرفصل‌های این آموزش هنوز برای ثبت‌نام آماده نشده‌اند.' ); }
 	$owned = $user_id && function_exists( 'mm_academy_owned_sections' ) ? mm_academy_owned_sections( $user_id, $product_id ) : array();
 	$owned = array_map( 'strval', is_array( $owned ) ? $owned : array() );
+	$bundle = mm_academy_is_bundle( $product_id );
+	if ( $bundle ) {
+		if ( count( array_unique( array_column( $rows, 'id' ) ) ) !== count( $rows ) ) { return new WP_Error( 'mm_bundle_mapping', 'شناسه پارت‌های مجموعه تکراری است.' ); }
+		$limits = mm_academy_bundle_limits( $rows );
+		if ( is_wp_error( $limits ) ) { return $limits; }
+		if ( mm_academy_bundle_setup_pending( $product_id ) ) { return new WP_Error( 'mm_course_not_ready', 'ثبت‌نام این مجموعه هنوز باز نشده است.' ); }
+	}
 	foreach ( $selected as $selected_id ) {
 		if ( ! is_string( $selected_id ) || ! preg_match( '/^[a-zA-Z0-9_-]{1,64}$/D', $selected_id ) ) { return new WP_Error( 'mm_selection_invalid', 'شناسه سرفصل معتبر نیست.' ); }
 	}
@@ -97,12 +175,17 @@ function mm_academy_quote( int $product_id, array $selected, string $mode, strin
 		if ( null === $minor ) { $missing = true; }
 		$sum += $minor ?? 0;
 		$chosen[] = array( 'id' => (string) $row['id'], 'title' => (string) $row['title'], 'price' => null === $minor ? '' : mm_academy_decimal( $minor, $currency ), 'spot_indices' => (string) ( $row['spot_indices'] ?? '' ) );
+		if ( $bundle ) {
+			$spot = strtolower( (string) $row['spot_course_id'] );
+			$chosen[count($chosen)-1]['spot_course_id'] = $spot;
+			$chosen[count($chosen)-1]['spot_indices'] = $limits[$spot];
+		}
 	}
 	if ( ! $chosen ) { return new WP_Error( 'mm_already_owned', 'تمام سرفصل‌های انتخابی در حساب شما فعال است.' ); }
 	$total = $sum;
 	if ( 'full' === $mode ) {
 		$full = mm_academy_minor_units( get_post_meta( $product_id, '_mm_academy_full_' . strtolower( $currency ), true ), $currency );
-		if ( null === $full ) { return new WP_Error( 'mm_full_unpriced', 'خرید کامل این آموزش در واحد انتخاب‌شده فعال نیست؛ سرفصل‌های دلخواه را انتخاب کنید.' ); }
+		if ( null === $full ) { return new WP_Error( 'mm_full_unpriced', $bundle ? 'فروش مجموعه در واحد انتخاب‌شده فعال نیست.' : 'خرید کامل این آموزش در واحد انتخاب‌شده فعال نیست؛ سرفصل‌های دلخواه را انتخاب کنید.' ); }
 		$has_owned = (bool) array_intersect( $available, $owned );
 		if ( $has_owned && $missing ) { return new WP_Error( 'mm_upgrade_unpriced', 'برای تکمیل این دوره، قیمت سرفصل‌های باقی‌مانده باید مشخص شود. با پشتیبانی تماس بگیرید.' ); }
 		// Upgrade purchases never cost more than the bundle or remaining individual sections.
@@ -110,12 +193,18 @@ function mm_academy_quote( int $product_id, array $selected, string $mode, strin
 	} elseif ( $missing ) {
 		return new WP_Error( 'mm_section_unpriced', 'قیمت یکی از سرفصل‌ها در واحد انتخاب‌شده ثبت نشده است.' );
 	}
-	return array(
+	$quote = array(
 		'version' => 1, 'course_id' => $product_id, 'course_title' => $product->get_name(), 'mode' => $mode,
 		'currency' => $currency, 'spot_course_id' => (string) get_post_meta( $product_id, '_mm_spot_course_id', true ),
 		'sections' => $chosen, 'total' => mm_academy_decimal( $total, $currency ),
 		'catalog_version' => mm_academy_catalog_version( $product_id ), 'includes_future_sections' => false,
 	);
+	if ( $bundle ) {
+		$quote['version'] = 3;
+		$quote['delivery_mode'] = 'bundle';
+		$quote['spot_course_id'] = '';
+	}
+	return $quote;
 }
 
 function mm_academy_quote_fingerprint( array $quote ): string {

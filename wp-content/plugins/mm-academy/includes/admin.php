@@ -22,7 +22,9 @@ function mm_academy_admin_row( array $row, $index ): void {
 			<label>سطح<select name="<?php echo esc_attr( $prefix ); ?>[level]"><?php foreach ( array( 'all'=>'همه سطوح','beginner'=>'مقدماتی','intermediate'=>'میانی','advanced'=>'پیشرفته' ) as $key => $label ) : ?><option value="<?php echo esc_attr( $key ); ?>" <?php selected( $row['level'], $key ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 			<label class="mm-span-2">توضیح آموزشی<textarea rows="2" name="<?php echo esc_attr( $prefix ); ?>[description]"><?php echo esc_textarea( $row['description'] ); ?></textarea></label>
 			<label class="mm-span-2">کلیدواژه‌های راهنمای دوره<input type="text" name="<?php echo esc_attr( $prefix ); ?>[keywords]" value="<?php echo esc_attr( $row['keywords'] ); ?>" placeholder="با ویرگول جدا کنید"></label>
-			<label class="mm-span-2">شماره محتواها در اسپات‌پلیر<input type="text" dir="ltr" name="<?php echo esc_attr( $prefix ); ?>[spot_indices]" value="<?php echo esc_attr( $row['spot_indices'] ); ?>" placeholder="0-3,7,9-11"><small>شماره دقیق محتوا، با بازه بسته؛ ترتیب فایل‌های اسپات‌پلیر را بدون بازبینی دسترسی‌ها تغییر ندهید.</small></label>
+			<label class="mm-span-2 mm-bundle-only">شناسه مستقل دوره در اسپات‌پلیر<input type="text" dir="ltr" maxlength="24" name="<?php echo esc_attr( $prefix ); ?>[spot_course_id]" value="<?php echo esc_attr( $row['spot_course_id'] ); ?>" placeholder="24-character course ID"><small>برای هر پارت، شناسه یک دوره جداگانه را وارد کنید.</small></label>
+			<label class="mm-span-2 mm-bundle-only">محدوده محتوای همین دوره (اختیاری)<input type="text" dir="ltr" name="<?php echo esc_attr( $prefix ); ?>[bundle_indices]" value="<?php echo esc_attr( $row['bundle_indices'] ); ?>" placeholder="0-12"><small>خالی یعنی تمام دوره، از جمله محتوای آینده همین دوره؛ یا بازه بسته وارد کنید.</small></label>
+			<label class="mm-span-2 mm-single-only">شماره محتواها در اسپات‌پلیر<input type="text" dir="ltr" name="<?php echo esc_attr( $prefix ); ?>[spot_indices]" value="<?php echo esc_attr( $row['single_indices'] ?? $row['spot_indices'] ); ?>" placeholder="0-3,7,9-11"><small>شماره دقیق محتوا، با بازه بسته؛ ترتیب فایل‌های اسپات‌پلیر را بدون بازبینی دسترسی‌ها تغییر ندهید.</small></label>
 			<label class="mm-inline-check"><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[enabled]" value="1" <?php checked( ! empty( $row['enabled'] ) ); ?>> نمایش سرفصل و اجازه ثبت‌نام</label>
 		</div>
 	</section>
@@ -30,7 +32,7 @@ function mm_academy_admin_row( array $row, $index ): void {
 }
 
 function mm_academy_admin_default_row(): array {
-	return array( 'id'=>'','title'=>'','description'=>'','minutes'=>0,'price_irr'=>'','price_usd'=>'','spot_indices'=>'','enabled'=>true,'keywords'=>'','level'=>'all','archived'=>false );
+	return array( 'id'=>'','title'=>'','description'=>'','minutes'=>0,'price_irr'=>'','price_usd'=>'','spot_indices'=>'','spot_course_id'=>'','bundle_indices'=>'','enabled'=>true,'keywords'=>'','level'=>'all','archived'=>false );
 }
 
 add_action( 'woocommerce_product_data_panels', static function () {
@@ -38,17 +40,25 @@ add_action( 'woocommerce_product_data_panels', static function () {
 	$id = $post ? (int) $post->ID : 0;
 	$rows = mm_academy_sections( $id );
 	?>
-	<div id="mm-academy-product-data" class="panel woocommerce_options_panel hidden" dir="rtl">
+	<div id="mm-academy-product-data" class="panel woocommerce_options_panel hidden <?php echo mm_academy_is_bundle( $id ) ? 'mm-mode-bundle' : 'mm-mode-single'; ?>" dir="rtl">
 		<?php wp_nonce_field( 'mm_academy_product', 'mm_academy_product_nonce', false ); ?>
 		<div class="mm-admin-intro"><h3>یک آموزش، یک محصول</h3><p>همه سرفصل‌ها در همین محصول نگهداری می‌شوند. برای هر بخش محصول یا تنوع جدا ساخته نمی‌شود.</p></div>
-		<?php woocommerce_wp_checkbox( array( 'id'=>'_mm_academy_enabled','label'=>'فعال‌سازی فروش آموزش','description'=>'این محصول یک دوره مجازی با انتخاب سرفصل است.','cbvalue'=>'yes' ) ); ?>
+		<?php woocommerce_wp_checkbox( array( 'id'=>'_mm_academy_enabled','label'=>'فعال‌سازی فروش آموزش','description'=>'این محصول یک آموزش مجازی یا مجموعه چند دوره مستقل است.','cbvalue'=>'yes' ) ); ?>
+		<?php woocommerce_wp_select( array( 'id'=>'_mm_academy_delivery_mode', 'label'=>'مدل فروش آموزش', 'value'=>mm_academy_is_bundle( $id ) ? 'bundle' : 'single', 'options'=>array( 'single'=>'یک دوره اسپات‌پلیر / فروش سرفصل‌ها', 'bundle'=>'مجموعه چند دوره مستقل / خرید تکی و کامل' ), 'description'=>'هر پارت قیمت مستقل دارد و مجموعه نیز قیمت کامل جداگانه دارد.', 'desc_tip'=>true ) ); ?>
+		<div class="mm-admin-help mm-bundle-only"><strong>مدل مجموعه:</strong> مدل فروش و اطلاعات اولیه را می‌توانید قبل از تکمیل دوره‌ها ذخیره کنید. برای باز شدن ثبت‌نام، دست‌کم دو دوره مستقل فعال با شناسه معتبر و حداقل یک قیمت لازم است. هر پارت خریداری‌شده یک کلید مستقل دارد. پس از ثبت اولین سفارش، تغییر ترکیب یا مدل فروش مجاز نیست؛ برای ترکیب جدید محصول جدید بسازید.</div>
+		<?php if ( mm_academy_is_bundle( $id ) ) :
+			$setup_errors = mm_academy_bundle_setup_errors( $rows, array( '_mm_academy_full_irr'=>get_post_meta( $id, '_mm_academy_full_irr', true ), '_mm_academy_full_usd'=>get_post_meta( $id, '_mm_academy_full_usd', true ) ) );
+			if ( $setup_errors ) : ?>
+			<div class="mm-admin-help mm-bundle-only mm-setup-pending" role="status"><strong>مدل مجموعه ذخیره شده است؛ ثبت‌نام تا تکمیل تنظیمات بسته است.</strong><ul><?php foreach ( $setup_errors as $message ) : ?><li><?php echo esc_html( $message ); ?></li><?php endforeach; ?></ul></div>
+			<?php endif; ?>
+		<?php endif; ?>
 		<?php woocommerce_wp_text_input( array( 'id'=>'_mm_academy_full_irr','label'=>'قیمت کامل (ریال)','description'=>'مبلغ مستقل و بدون جداکننده. خالی: خرید کامل غیرفعال.','desc_tip'=>true ) ); ?>
 		<?php woocommerce_wp_text_input( array( 'id'=>'_mm_academy_full_usd','label'=>'قیمت کامل (دلار)','description'=>'حداکثر دو رقم اعشار؛ مستقل از ریال.','desc_tip'=>true ) ); ?>
-		<?php woocommerce_wp_text_input( array( 'id'=>'_mm_spot_course_id','label'=>'شناسه دوره اسپات‌پلیر','description'=>'شناسه ۲۴ کاراکتری دوره؛ تمام سرفصل‌های این آموزش زیر همین دوره باشند.','desc_tip'=>true ) ); ?>
+		<?php woocommerce_wp_text_input( array( 'wrapper_class'=>'mm-single-only', 'id'=>'_mm_spot_course_id','label'=>'شناسه دوره اسپات‌پلیر','description'=>'شناسه ۲۴ کاراکتری دوره؛ تمام سرفصل‌های این آموزش زیر همین دوره باشند.','desc_tip'=>true ) ); ?>
 		<?php woocommerce_wp_textarea_input( array( 'id'=>'_mm_academy_summary','label'=>'خلاصه تأییدشده برای راهنما','description'=>'اهداف، مخاطب، پیش‌نیاز و محدوده واقعی آموزش را بنویسید.','desc_tip'=>true ) ); ?>
 		<div class="mm-admin-help"><p><strong>قیمت خالی:</strong> ثبت‌نام تکی آن سرفصل در همان ارز فعال نیست. مقدار صفر یعنی رایگان.</p><p><strong>تکمیل دوره:</strong> برای خریدار قبلی، مبلغ کمترِ قیمت بسته کامل و مجموع قیمت فعلی بخش‌های باقی‌مانده در همان ارز محاسبه می‌شود. خرید کامل فقط شامل سرفصل‌های فعلی است.</p></div>
 		<div id="mm-admin-sections">
-			<?php foreach ( $rows as $index => $row ) { mm_academy_admin_row( array_merge( mm_academy_admin_default_row(), $row ), $index ); } ?>
+			<?php foreach ( $rows as $index => $row ) { if ( mm_academy_is_bundle( $id ) && ! isset( $row['single_indices'] ) ) { $row['single_indices'] = ''; } mm_academy_admin_row( array_merge( mm_academy_admin_default_row(), $row ), $index ); } ?>
 		</div>
 		<input type="hidden" name="mm_sections_complete" value="1">
 		<p class="mm-admin-add"><button type="button" class="button button-primary" id="mm-add-section">+ افزودن سرفصل</button></p>
@@ -70,6 +80,10 @@ add_action( 'woocommerce_process_product_meta', static function ( $product_id ) 
 	}
 	$enabled = isset( $input['_mm_academy_enabled'] ) ? 'yes' : 'no';
 	$old = mm_academy_sections( $product_id );
+	$old_bundle = mm_academy_is_bundle( (int) $product_id );
+	$requested_mode = $input['_mm_academy_delivery_mode'] ?? ( $old_bundle ? 'bundle' : 'single' );
+	if ( ! in_array( $requested_mode, array( 'single', 'bundle' ), true ) ) { WC_Admin_Meta_Boxes::add_error( 'مدل فروش نامعتبر است؛ تغییرات آموزشی ذخیره نشد.' ); return; }
+	$bundle = 'bundle' === $requested_mode;
 	$old_ids = array_column( $old, 'id' );
 	$seen = array(); $rows = array(); $errors = array();
 	$raw_rows = is_array( $input['mm_sections'] ?? null ) ? $input['mm_sections'] : array();
@@ -90,7 +104,14 @@ add_action( 'woocommerce_process_product_meta', static function ( $product_id ) 
 			$row[ $key ] = null === $minor ? '' : mm_academy_decimal( $minor, $currency );
 		}
 		$row['spot_indices'] = preg_replace( '/\s+/', '', sanitize_text_field( $raw['spot_indices'] ?? '' ) );
-		if ( ! mm_academy_valid_indices( $row['spot_indices'] ) ) { $errors[] = 'شماره محتواهای سرفصل «' . $title . '» معتبر نیست؛ نمونه درست: 0-3,7,9-11'; }
+		if ( ! $bundle && ! mm_academy_valid_indices( $row['spot_indices'] ) ) { $errors[] = 'شماره محتواهای سرفصل «' . $title . '» معتبر نیست؛ نمونه درست: 0-3,7,9-11'; }
+		// Keep the two mode-specific mappings separate, so switching an unsold
+		// product to a bundle draft does not destroy its original chapter ranges.
+		$row['single_indices'] = $row['spot_indices'];
+		$row['spot_course_id'] = strtolower( trim( sanitize_text_field( $raw['spot_course_id'] ?? '' ) ) );
+		$row['bundle_indices'] = preg_replace( '/\s+/', '', sanitize_text_field( $raw['bundle_indices'] ?? '' ) );
+		if ( '0-' === $row['bundle_indices'] ) { $row['bundle_indices'] = ''; }
+		if ( $bundle ) { $row['spot_indices'] = $row['bundle_indices']; }
 		$rows[] = $row;
 	}
 	// A deleted editor row is archived, never silently destroyed or reassigned.
@@ -106,10 +127,28 @@ add_action( 'woocommerce_process_product_meta', static function ( $product_id ) 
 		$prices[ $key ] = null === $minor ? '' : mm_academy_decimal( $minor, $currency );
 	}
 	$spot_id = strtolower( trim( sanitize_text_field( $input['_mm_spot_course_id'] ?? '' ) ) );
-	if ( '' !== $spot_id && ! preg_match( '/^[a-f0-9]{24}$/D', $spot_id ) ) { $errors[] = 'شناسه دوره اسپات‌پلیر باید ۲۴ کاراکتر هگزادسیمال باشد.'; }
+	if ( ! $bundle && '' !== $spot_id && ! preg_match( '/^[a-f0-9]{24}$/D', $spot_id ) ) { $errors[] = 'شناسه دوره اسپات‌پلیر باید ۲۴ کاراکتر هگزادسیمال باشد.'; }
+	$active = static fn( $items ) => array_values( array_filter( $items, static fn( $r ) => ! empty( $r['enabled'] ) && empty( $r['archived'] ) ) );
+	// Setup requirements govern enrolment, not saving the editor. An unsold
+	// product can persist an incomplete bundle and be completed in later edits.
+	$setup_errors = $bundle ? mm_academy_bundle_setup_errors( $rows, $prices ) : array();
+	if ( $old_bundle !== $bundle || $bundle ) {
+		// Woo order item tables are shared between classic orders and HPOS.
+		global $wpdb;
+		$has_orders = $wpdb->get_var( $wpdb->prepare( "SELECT p.order_item_id FROM {$wpdb->prefix}woocommerce_order_itemmeta p INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id=p.order_item_id AND m.meta_key='_mm_purchase' WHERE p.meta_key='_product_id' AND p.meta_value=%s LIMIT 1", (string) $product_id ) );
+		$has_rights = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}mm_entitlements WHERE course_id=%d LIMIT 1", $product_id ) );
+		$map = static function( $items ) use ( $active ) {
+			$out = array(); foreach ( $active( $items ) as $r ) { $out[$r['id']] = array( strtolower( (string) ( $r['spot_course_id'] ?? '' ) ), (string) ( $r['spot_indices'] ?? '' ) ); } ksort( $out ); return $out;
+		};
+		if ( $has_orders || $has_rights ) {
+			if ( $old_bundle !== $bundle || $map( $old ) !== $map( $rows ) ) { $errors[] = 'پس از ثبت سفارش، تغییر مدل فروش یا ترکیب مجموعه مجاز نیست. برای ترکیب جدید محصول جدید بسازید.'; }
+			if ( $bundle && 'yes' === $enabled ) { $errors = array_merge( $errors, $setup_errors ); }
+		}
+	}
 	$errors = apply_filters( 'mm_academy_policy_validation_errors', $errors, $input, $product_id );
 	if ( $errors ) { foreach ( $errors as $error ) { WC_Admin_Meta_Boxes::add_error( $error ); } return; }
 	update_post_meta( $product_id, '_mm_academy_enabled', $enabled );
+	update_post_meta( $product_id, '_mm_academy_delivery_mode', $bundle ? 'bundle' : 'single' );
 	update_post_meta( $product_id, '_mm_academy_sections', $rows );
 	update_post_meta( $product_id, '_mm_spot_course_id', $spot_id );
 	update_post_meta( $product_id, '_mm_academy_summary', sanitize_textarea_field( $input['_mm_academy_summary'] ?? '' ) );

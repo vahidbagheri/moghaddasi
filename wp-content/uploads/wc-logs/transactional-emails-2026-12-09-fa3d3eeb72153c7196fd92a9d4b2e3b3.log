@@ -1,0 +1,3 @@
+2026-12-09T13:02:56+00:00 INFO Email "new_order" for order #118 sent CONTEXT: {"email_type":"new_order","status":"sent","recipient":"academy_admin","order":118}
+2026-12-09T13:02:56+00:00 INFO Email "customer_on_hold_order" for order #118 sent CONTEXT: {"email_type":"customer_on_hold_order","status":"sent","recipient":"academy_admin","order":118}
+2026-12-09T13:03:32+00:00 INFO Email "customer_completed_order" for order #118 sent CONTEXT: {"email_type":"customer_completed_order","status":"sent","recipient":"academy_admin","order":118}

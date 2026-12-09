@@ -3,6 +3,16 @@
   const list = document.getElementById('mm-admin-sections');
   if (!list) return;
   const template = document.getElementById('mm-section-template');
+  const panel = document.getElementById('mm-academy-product-data');
+  const mode = document.getElementById('_mm_academy_delivery_mode');
+  function updateMode() {
+    panel.classList.toggle('mm-mode-bundle', mode?.value === 'bundle');
+    panel.classList.toggle('mm-mode-single', mode?.value !== 'bundle');
+    const button = document.getElementById('mm-add-section');
+    if (button) button.textContent = mode?.value === 'bundle' ? '+ افزودن دوره مستقل' : '+ افزودن سرفصل';
+  }
+  mode?.addEventListener('change', updateMode);
+  updateMode();
   function reindex() {
     [...list.children].forEach((row, index) => {
       row.querySelectorAll('[name]').forEach((field) => {

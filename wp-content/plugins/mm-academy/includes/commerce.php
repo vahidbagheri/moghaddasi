@@ -108,6 +108,7 @@ add_filter( 'wc_price_args', static function ( $args ) {
 
 /** Public Woo widgets/Store API must not relabel a legacy Rial price as dollars. */
 function mm_academy_catalog_price( int $product_id, string $currency ): string {
+	if ( mm_academy_bundle_setup_pending( $product_id ) ) { return ''; }
 	$full = mm_academy_minor_units( get_post_meta( $product_id, '_mm_academy_full_' . strtolower( $currency ), true ), $currency );
 	if ( null !== $full ) { return mm_academy_decimal( $full, $currency ); }
 	$prices = array();
@@ -136,7 +137,7 @@ add_filter( 'woocommerce_get_price_html', static function ( $html, $product ) {
 
 add_filter( 'woocommerce_is_purchasable', static function ( $valid, $product ) {
 	if ( ! mm_academy_is_course( $product->get_id() ) ) { return $valid; }
-	if ( 'publish' !== $product->get_status() || ! $product->is_type( 'simple' ) ) { return false; }
+	if ( 'publish' !== $product->get_status() || ! $product->is_type( 'simple' ) || mm_academy_bundle_setup_pending( $product->get_id() ) ) { return false; }
 	$currency = mm_academy_currency();
 	if ( null !== mm_academy_minor_units( get_post_meta( $product->get_id(), '_mm_academy_full_' . strtolower( $currency ), true ), $currency ) ) { return true; }
 	foreach ( mm_academy_available_sections( $product->get_id() ) as $row ) {
@@ -148,7 +149,25 @@ add_filter( 'woocommerce_is_purchasable', static function ( $valid, $product ) {
 add_filter( 'woocommerce_is_sold_individually', static fn( $value, $product ) => mm_academy_is_course( $product->get_id() ) ? true : $value, 40, 2 );
 add_filter( 'woocommerce_is_virtual', static fn( $value, $product ) => mm_academy_is_course( $product->get_id() ) ? true : $value, 40, 2 );
 
-function mm_academy_purchase_ready( array $quote ) {
+function mm_academy_bundle_cart_changed( array $old, array $new ): bool {
+	$was = ( $old['delivery_mode'] ?? '' ) === 'bundle';
+	$is = ( $new['delivery_mode'] ?? '' ) === 'bundle';
+	if ( $was !== $is ) { return true; }
+	if ( ! $is ) { return false; }
+	if ( (int) ( $old['version'] ?? 0 ) !== (int) ( $new['version'] ?? 0 ) ) { return true; }
+	$old_sections = $old['sections'] ?? array(); $new_sections = $new['sections'] ?? array();
+	if ( is_wp_error( mm_academy_bundle_snapshot_limits( $old_sections, (int) ( $old['version'] ?? 0 ) === 3 ? 1 : 2 ) ) || is_wp_error( mm_academy_bundle_snapshot_limits( $new_sections, (int) ( $new['version'] ?? 0 ) === 3 ? 1 : 2 ) ) ) { return true; }
+	$map = static fn( $sections ) => array_map( static fn( $s ) => array( $s['id'], $s['spot_course_id'], $s['spot_indices'] ), $sections );
+	return $map( $old_sections ) !== $map( $new_sections );
+}
+
+function mm_academy_purchase_ready( array $quote, ?int $customer_id = null ) {
+	if ( ( $quote['delivery_mode'] ?? '' ) === 'bundle' ) {
+		$version = (int) ( $quote['version'] ?? 0 );
+		if ( ! in_array( $version, array( 2, 3 ), true ) || ! in_array( $quote['mode'] ?? '', $version === 2 ? array( 'full' ) : array( 'full', 'selected' ), true ) ) { return new WP_Error( 'mm_bundle_mapping', 'نوع خرید مجموعه معتبر نیست.' ); }
+		$limits = mm_academy_bundle_snapshot_limits( $quote['sections'] ?? array(), $version === 3 ? 1 : 2 );
+		if ( is_wp_error( $limits ) ) { return $limits; }
+	} else {
 	if ( ! preg_match( '/^[a-f0-9]{24}$/iD', $quote['spot_course_id'] ?? '' ) ) {
 		return new WP_Error( 'mm_course_not_ready', 'ثبت‌نام این آموزش هنوز باز نشده است.' );
 	}
@@ -160,7 +179,8 @@ function mm_academy_purchase_ready( array $quote ) {
 	if ( function_exists( 'mm_academy_access_indices' ) && is_wp_error( mm_academy_access_indices( array_column( $quote['sections'], 'spot_indices' ) ) ) ) {
 		return new WP_Error( 'mm_mapping_limit', 'محدوده محتوای این انتخاب نیازمند بازبینی است؛ با پشتیبانی تماس بگیرید.' );
 	}
-	$result = apply_filters( 'mm_academy_purchase_ready', true, $quote );
+	}
+	$result = apply_filters( 'mm_academy_purchase_ready', true, $quote, $customer_id );
 	return is_wp_error( $result ) ? $result : ( $result ? true : new WP_Error( 'mm_course_not_ready', 'ثبت‌نام این آموزش فعلاً در دسترس نیست.' ) );
 }
 
@@ -311,6 +331,7 @@ add_action( 'woocommerce_before_calculate_totals', static function ( $cart ) {
 		$old = $item['_mm_purchase'] ?? array();
 		$quote = mm_academy_quote( (int) $item['product_id'], array_column( $old['sections'] ?? array(), 'id' ), $old['mode'] ?? 'selected', mm_academy_currency(), get_current_user_id() );
 		if ( is_wp_error( $quote ) ) { $cart->cart_contents[ $key ]['_mm_error'] = $quote->get_error_message(); continue; }
+		if ( mm_academy_bundle_cart_changed( $old, $quote ) ) { $cart->cart_contents[ $key ]['_mm_error'] = 'ترکیب مجموعه تغییر کرده است؛ آن را از سبد حذف کنید و دوباره انتخاب کنید.'; continue; }
 		$ready = mm_academy_purchase_ready( $quote );
 		if ( is_wp_error( $ready ) ) { $cart->cart_contents[ $key ]['_mm_error'] = $ready->get_error_message(); continue; }
 		unset( $cart->cart_contents[ $key ]['_mm_error'] );
@@ -336,6 +357,7 @@ function mm_academy_cart_errors(): array {
 		$old = $item['_mm_purchase'] ?? array();
 		$quote = mm_academy_quote( $id, array_column( $old['sections'] ?? array(), 'id' ), $old['mode'] ?? 'selected', mm_academy_currency(), get_current_user_id() );
 		if ( is_wp_error( $quote ) ) { $errors[] = $quote->get_error_message(); continue; }
+		if ( mm_academy_bundle_cart_changed( $old, $quote ) ) { $errors[] = 'ترکیب مجموعه تغییر کرده است؛ آن را از سبد حذف کنید و دوباره انتخاب کنید.'; }
 		$ready = mm_academy_purchase_ready( $quote );
 		if ( is_wp_error( $ready ) ) { $errors[] = $ready->get_error_message(); }
 		if ( ! empty( $item['_mm_error'] ) ) { $errors[] = $item['_mm_error']; }
@@ -356,8 +378,8 @@ add_action( 'woocommerce_store_api_cart_errors', static function ( $errors ) {
 
 add_filter( 'woocommerce_get_item_data', static function ( $data, $item ) {
 	if ( ! empty( $item['_mm_purchase']['sections'] ) ) {
-		$data[] = array( 'key' => 'سرفصل‌های انتخابی', 'value' => implode( '، ', array_column( $item['_mm_purchase']['sections'], 'title' ) ) );
-		$data[] = array( 'key' => 'نوع ثبت‌نام', 'value' => 'full' === $item['_mm_purchase']['mode'] ? 'دوره کامل / تکمیل دوره' : 'سرفصل‌های انتخابی' );
+		$data[] = array( 'key' => ( $item['_mm_purchase']['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌های انتخابی', 'value' => implode( '، ', array_column( $item['_mm_purchase']['sections'], 'title' ) ) );
+		$data[] = array( 'key' => 'نوع ثبت‌نام', 'value' => ( $item['_mm_purchase']['delivery_mode'] ?? '' ) === 'bundle' ? ( 'full' === $item['_mm_purchase']['mode'] ? 'مجموعه کامل / تکمیل مجموعه' : 'دوره‌های انتخابی' ) : ( 'full' === $item['_mm_purchase']['mode'] ? 'دوره کامل / تکمیل دوره' : 'سرفصل‌های انتخابی' ) );
 	}
 	return $data;
 }, 30, 2 );
@@ -369,8 +391,8 @@ add_action( 'woocommerce_checkout_create_order_line_item', static function ( $it
 	// the live cart here; final persisted order currency is checked before payment.
 	if ( $quote['currency'] !== get_woocommerce_currency() ) { throw new Exception( 'واحد پرداخت سفارش با سبد خرید هماهنگ نیست؛ سبد را تازه کنید.' ); }
 	$item->add_meta_data( '_mm_purchase', $quote, true );
-	$item->add_meta_data( 'سرفصل‌های انتخابی', implode( '، ', array_column( $quote['sections'], 'title' ) ), true );
-	$item->add_meta_data( 'نوع ثبت‌نام', 'full' === $quote['mode'] ? 'دوره کامل / تکمیل دوره' : 'سرفصل‌های انتخابی', true );
+	$item->add_meta_data( ( $quote['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌های انتخابی', implode( '، ', array_column( $quote['sections'], 'title' ) ), true );
+	$item->add_meta_data( 'نوع ثبت‌نام', ( $quote['delivery_mode'] ?? '' ) === 'bundle' ? ( 'full' === $quote['mode'] ? 'مجموعه کامل / تکمیل مجموعه' : 'دوره‌های انتخابی' ) : ( 'full' === $quote['mode'] ? 'دوره کامل / تکمیل دوره' : 'سرفصل‌های انتخابی' ), true );
 }, 40, 4 );
 
 add_filter( 'woocommerce_checkout_registration_required', static fn( $required ) => mm_academy_cart_has_course() ? true : $required, 40 );
@@ -383,13 +405,20 @@ function mm_academy_validate_course_order( $order, $errors ): void {
 		$snapshot = $item->get_meta( '_mm_purchase', true );
 		if ( ! is_array( $snapshot ) || empty( $snapshot['sections'] ) ) { continue; }
 		if ( ( $snapshot['currency'] ?? '' ) !== $order->get_currency() || $item->get_quantity() !== 1 ) { $errors->add( 'mm_order_invalid', 'اطلاعات انتخاب دوره معتبر نیست.' ); }
-		$ready = mm_academy_purchase_ready( $snapshot );
+		$ready = mm_academy_purchase_ready( $snapshot, (int) $order->get_customer_id() );
 		if ( is_wp_error( $ready ) ) { $errors->add( $ready->get_error_code(), $ready->get_error_message() ); }
 		$owned = function_exists( 'mm_academy_owned_sections' ) ? mm_academy_owned_sections( (int) $order->get_customer_id(), (int) $snapshot['course_id'] ) : array();
-		if ( array_intersect( array_column( $snapshot['sections'], 'id' ), $owned ) ) { $errors->add( 'mm_already_owned', 'یکی از سرفصل‌های این سفارش قبلاً برای حساب شما فعال شده است. سبد را بازبینی کنید.' ); }
+		if ( ( ( $snapshot['delivery_mode'] ?? '' ) === 'bundle' && (int) ( $snapshot['version'] ?? 0 ) === 2 && $owned ) || array_intersect( array_column( $snapshot['sections'], 'id' ), $owned ) ) { $errors->add( 'mm_already_owned', 'یکی از سرفصل‌های این سفارش قبلاً برای حساب شما فعال شده است. سبد را بازبینی کنید.' ); }
 	}
 }
 add_action( 'woocommerce_checkout_validate_order_before_payment', 'mm_academy_validate_course_order', 40, 2 );
+// The separate Woo order-pay form can be opened long after a previous checkout.
+// Woo's form handler checks error notices before invoking the gateway.
+add_action( 'woocommerce_before_pay_action', static function ( $order ) {
+    $errors = new WP_Error(); mm_academy_validate_course_order( $order, $errors );
+    foreach ( $errors->get_error_messages() as $message ) { wc_add_notice( $message, 'error' ); }
+    if ( $errors->has_errors() ) { wp_safe_redirect( $order->get_view_order_url() ); exit; }
+}, 40 );
 add_action( 'woocommerce_checkout_order_processed', static function ( $id, $posted, $order ) {
 	$errors = new WP_Error(); mm_academy_validate_course_order( $order, $errors );
 	if ( $errors->has_errors() ) { throw new Exception( implode( ' ', $errors->get_error_messages() ) ); }

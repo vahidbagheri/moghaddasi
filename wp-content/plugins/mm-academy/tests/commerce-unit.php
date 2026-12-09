@@ -1,5 +1,6 @@
 <?php
 /** Isolated regression tests: php tests/commerce-unit.php. No WordPress/database required. */
+if ( PHP_SAPI !== 'cli' ) { exit; }
 define( 'ABSPATH', __DIR__ );
 class WP_Error {
 	public function __construct( private string $code, private string $message ) {}
