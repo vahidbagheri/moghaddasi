@@ -8,8 +8,8 @@ define('DB_CHARSET', 'utf8mb4');
 define('DB_COLLATE', '');
 
 // Replace both URLs with the real address of this installation.
-//define( 'WP_HOME', 'https://moghaddasi-wordpress.local/' );
-//define( 'WP_SITEURL', 'https://moghaddasi-wordpress.local/' );
+define( 'WP_HOME', 'https://moghaddasi-main.local/' );
+define( 'WP_SITEURL', 'https://moghaddasi-main.local/' );
 
 define('AUTH_KEY', 'NqI5g_Es2xhU0-QpVCDvnVjg7V9ImhOohi3a7HbANpE1jQ7pn9oExwjHxYTp-PxV');
 define('SECURE_AUTH_KEY', '_U0e3WDhN5WFddwjlLiqrH2yu1fH7OJubMAzIuva4rmHyngn4hCgUflyd7Inp0W_');

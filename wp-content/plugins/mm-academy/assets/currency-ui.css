@@ -1,0 +1,215 @@
+
+/* Academy currency switcher */
+
+.mm-desktop-currency {
+    display: flex;
+    align-items: center;
+    margin-inline: 10px 4px;
+    flex-shrink: 0;
+}
+
+.mm-currency-form {
+    margin: 0;
+}
+
+.mm-currency-options {
+    display: flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 50px;
+    background: #f0f5f0;
+    border: 1px solid #dce8df;
+}
+
+.mm-currency-option {
+    appearance: none;
+    border: 0;
+    border-radius: 40px;
+    min-width: 48px;
+    min-height: 34px;
+    padding: 7px 12px;
+    background: transparent;
+    color: #60766a;
+    font: 700 12px/1.5 inherit;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.mm-currency-option.active {
+    background: #245342;
+    color: white;
+    box-shadow: 0 2px 8px #24534220;
+}
+
+.mm-currency-option:disabled {
+    cursor: default;
+}
+
+.mm-currency-option:not(.active):disabled {
+    opacity: .45;
+}
+
+.mm-currency-option:not(:disabled):hover {
+    background: #dcebe0;
+    color: #245342;
+}
+
+.mm-currency-option:focus-visible,
+.mm-mobile-currency:focus-visible,
+.mm-currency-close:focus-visible {
+    outline: 3px solid #c5a478;
+    outline-offset: 3px;
+}
+
+.mm-currency-warning {
+    display: block;
+    font-size: 11px;
+    color: #a16a38;
+    margin-top: 6px;
+}
+
+/* Mobile panel starts hidden. */
+.mm-currency-panel[hidden] {
+    display: none !important;
+}
+
+.mm-currency-panel,
+.mm-mobile-currency {
+    display: none;
+}
+
+/* Mobile and tablet */
+@media (max-width: 1199.98px) {
+
+    .mm-desktop-currency {
+        display: none !important;
+    }
+
+    /* Preserve all 5 bottom-nav items. */
+    .vwa-mobile-nav:has(.mm-mobile-currency) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    .vwa-mobile-nav .mm-mobile-currency {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        min-height: 54px;
+        padding: 4px 0;
+        border: 0;
+        background: transparent;
+        border-radius: 15px;
+        color: #537368;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+    .vwa-mobile-nav .mm-mobile-currency[aria-expanded="true"] {
+        background: #e7f0e9;
+        color: #245342;
+    }
+
+    .mm-currency-panel {
+        display: block;
+        position: fixed;
+        z-index: 100010;
+        left: 50%;
+        bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        width: min(410px, calc(100vw - 32px));
+        max-height: calc(100dvh - 132px);
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: 20px;
+        border-radius: 22px;
+        border: 1px solid #dce8df;
+        background: #fffdf9;
+        color: #245342;
+        box-shadow: 0 18px 55px #153d3029;
+        font-family: inherit;
+        text-align: right;
+    }
+
+    .mm-currency-panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .mm-currency-panel-head small {
+        color: #b08b5d;
+        font-size: 11px;
+    }
+
+    .mm-currency-panel-head h3 {
+        margin: 5px 0 0;
+        font-size: 19px;
+        color: #245342;
+    }
+
+    .mm-currency-panel p {
+        font-size: 12px;
+        color: #718078;
+        line-height: 1.9;
+        margin: 12px 0 18px;
+    }
+
+    .mm-currency-close {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        background: #f3f6f2;
+        border: 1px solid #dce8df;
+        border-radius: 12px;
+        font-size: 24px;
+        color: #245342;
+        cursor: pointer;
+    }
+
+    .mm-currency-panel .mm-currency-options {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        gap: 10px;
+    }
+
+    .mm-currency-panel .mm-currency-option {
+        flex: 1;
+        min-height: 48px;
+        border-radius: 13px;
+        border: 1px solid #dce8df;
+        font-size: 14px;
+    }
+
+    .mm-currency-panel .mm-currency-option.active {
+        background: #245342;
+        border-color: #245342;
+    }
+}
+
+@media (max-width: 350px) {
+    .vwa-mobile-nav:has(.mm-mobile-currency) {
+        gap: 1px;
+        padding-inline: 5px;
+    }
+
+    .vwa-mobile-nav .mm-mobile-currency {
+        font-size: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mm-currency-option {
+        transition: none;
+    }
+}

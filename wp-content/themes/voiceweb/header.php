@@ -174,6 +174,7 @@ $chevron_icon_args = array(
 				<span class="d-inline-flex align-items-center" dir="auto"><?php echo esc_html( $language_name ); ?></span>
 				<?php echo cn_get_iconly_html( 'chevron-down', $chevron_icon_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
+			<?php do_action( 'voiceweb/header/after_language' ); ?>
 			<?php if ( $phone !== '' && $phone_href !== '' ) { ?>
 				<a class="cn-header-tool cn-header-tool--phone d-inline-flex align-items-center justify-content-center p-0 border-0 bg-transparent fw-normal text-decoration-none" href="<?php echo esc_url( 'tel:' . $phone_href ); ?>">
 					<?php get_template_part( 'template-parts/header/icon', null, $phone_icon_args ); ?>
