@@ -211,9 +211,10 @@ function mm_academy_render_device_policy( int $course_id ): void {
 	}
 	echo '</div><p class="mm-device-notice">سقف هر سیستم‌عامل مستقل از سقف کل دستگاه‌هاست؛ حتی اگر جمع سهم سیستم‌عامل‌ها بیشتر باشد، سقف کل رعایت می‌شود. افزایش سقف پس از پرداخت از حساب کاربری انجام می‌شود.</p></div>';
 }
-add_action( 'woocommerce_single_product_summary', static function () {
+function mm_academy_render_product_device_policy(): void {
 	if ( is_product() ) { mm_academy_render_device_policy( get_the_ID() ); }
-}, 32 );
+}
+add_action( 'woocommerce_single_product_summary', 'mm_academy_render_product_device_policy', 32 );
 
 /** Quote for one additional installation; trust only the server-side policy. */
 function mm_academy_activation_quote( int $user_id, int $course_id, string $platform, string $currency, string $scope = '' ) {

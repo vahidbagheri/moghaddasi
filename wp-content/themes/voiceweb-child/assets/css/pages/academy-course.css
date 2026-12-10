@@ -1,0 +1,273 @@
+.mm-course-product .vw-store-shell {
+  max-width: 1280px;
+  padding-inline: clamp(16px, 3.5vw, 48px);
+  padding-block-start: clamp(20px, 3vw, 38px);
+}
+
+.mm-course-product .woocommerce-breadcrumb {
+  margin: 0;
+  padding-block-end: clamp(20px, 3.2vw, 38px);
+  overflow-wrap: anywhere;
+}
+
+.mm-course-product .woocommerce div.product {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  column-gap: clamp(28px, 5vw, 76px);
+  row-gap: clamp(38px, 6vw, 82px);
+}
+
+.mm-course-product .woocommerce div.product > .summary {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  padding: clamp(8px, 2vw, 28px) 0;
+}
+
+.mm-course-product .woocommerce div.product > .images {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  border-radius: clamp(14px, 2vw, 24px);
+}
+
+.mm-course-product .woocommerce div.product > .onsale {
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
+}
+
+.mm-course-product .woocommerce div.product .product_title {
+  color: #19392f;
+  font-size: clamp(2.15rem, 3.8vw, 3.45rem);
+  font-weight: 800;
+  line-height: 1.43;
+  margin-block: 0 14px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.mm-course-product .woocommerce .vw-product-collection {
+  color: #4e675b;
+  font-size: .83rem;
+  margin-block-end: 14px;
+}
+
+.mm-course-product .woocommerce .woocommerce-product-details__short-description {
+  color: #485851;
+  font-size: clamp(.95rem, 1.4vw, 1.07rem);
+  line-height: 1.95;
+  margin-block-end: 0;
+  max-inline-size: 58ch;
+  overflow-wrap: anywhere;
+}
+
+.mm-course-product .woocommerce div.product p.price:empty {
+  display: none;
+}
+
+.mm-course-product .woocommerce .product_meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-block-start: 22px;
+  padding-block-start: 12px;
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+
+.mm-course-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-block-size: 48px;
+  margin-block-start: 22px;
+  padding: 8px 18px;
+  background: #193f34;
+  color: #fffaf0;
+  border-radius: 9px;
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background-color .18s ease;
+}
+
+.mm-course-jump span {
+  font-size: 1.25em;
+  transition: transform .18s ease;
+}
+
+.mm-course-jump:focus-visible,
+.mm-course-enrollment:focus-visible {
+  outline: 2px solid #34725d;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .mm-course-jump:hover {
+    background: #2b5949;
+    color: #fff;
+  }
+
+  .mm-course-jump:hover span {
+    transform: translateY(3px);
+  }
+}
+
+.mm-course-instructor {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  position: relative;
+  min-block-size: clamp(265px, 33vw, 428px);
+  margin: 0;
+  isolation: isolate;
+  background: #173c33;
+  color: #fff7e8;
+}
+
+.mm-course-product .woocommerce .woocommerce-product-gallery img.mm-course-instructor__photo {
+  grid-area: 1 / 2;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 51% 42%;
+  filter: saturate(.68);
+}
+
+.mm-course-instructor__caption {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: clamp(18px, 3.2vw, 40px);
+  background: radial-gradient(ellipse at 100% 0%, #2c5142, #173c33 72%);
+}
+
+.mm-course-instructor__caption::before {
+  content: "";
+  inline-size: 2rem;
+  border-block-start: 2px solid #c8a772;
+  margin-block-end: 8px;
+}
+
+.mm-course-instructor__caption span {
+  color: #e2d7be;
+  font-size: .83rem;
+}
+
+.mm-course-instructor__caption strong {
+  font-size: clamp(1.3rem, 2.3vw, 2rem);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.mm-course-enrollment {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  border-radius: 22px;
+  scroll-margin-block-start: 10px;
+}
+
+.mm-course-enrollment > .mm-course-picker {
+  margin-block: 0;
+}
+
+.mm-course-enrollment .mm-device-policy {
+  margin-block-start: 20px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #e0e5dc;
+  border-radius: 16px;
+  background: #f0f3eb;
+  color: #485851;
+  font-size: .88rem;
+  line-height: 1.9;
+}
+
+.mm-course-enrollment .mm-device-policy h3 {
+  margin: 0 0 8px;
+  color: #19392f;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 750;
+}
+
+.mm-course-enrollment .mm-device-policy p {
+  max-inline-size: 80ch;
+  margin: 0;
+}
+
+.mm-course-enrollment .mm-device-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+
+.mm-course-enrollment .mm-device-tags span {
+  padding: 3px 9px;
+  border: 1px solid #d5ded2;
+  border-radius: 6px;
+  background: #fafcf7;
+  color: #375346;
+  font-size: .8rem;
+}
+
+.mm-course-enrollment .mm-device-policy .mm-device-notice {
+  color: #52635a;
+  font-size: .8rem;
+}
+
+.mm-course-product .woocommerce div.product .woocommerce-tabs {
+  margin-block: 0;
+}
+
+@media (max-width: 767px) {
+  .mm-course-product .woocommerce div.product {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  .mm-course-product .woocommerce div.product > .images {
+    grid-column: 1;
+  }
+
+  .mm-course-product .woocommerce div.product > .summary {
+    grid-row: 2;
+    padding: 0;
+  }
+
+  .mm-course-product .woocommerce div.product .product_title {
+    font-size: clamp(1.75rem, 6.8vw, 2.45rem);
+  }
+
+  .mm-course-product .woocommerce div.product:has(.mm-course-instructor) > .summary {
+    grid-row: 1;
+  }
+
+  .mm-course-product .woocommerce div.product:has(.mm-course-instructor) > .images {
+    grid-row: 2;
+  }
+
+  .mm-course-instructor {
+    min-block-size: clamp(142px, 43vw, 220px);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  }
+
+  .mm-course-instructor__caption {
+    padding: 16px;
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-course-jump,
+  .mm-course-jump span {
+    transition: none;
+  }
+
+  .mm-course-jump:hover span {
+    transform: none;
+  }
+}

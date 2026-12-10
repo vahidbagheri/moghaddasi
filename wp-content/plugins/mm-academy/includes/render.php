@@ -16,8 +16,12 @@ add_action( 'wp_enqueue_scripts', static function () {
 add_action( 'wp', static function () {
 	if ( ! is_singular( 'product' ) || ! mm_academy_is_course( get_queried_object_id() ) ) { return; }
 	remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30 );
-	add_action( 'woocommerce_single_product_summary', static function () { mm_academy_render_selector( get_the_ID() ); }, 30 );
+	add_action( 'woocommerce_single_product_summary', 'mm_academy_render_product_selector', 30 );
 } );
+
+function mm_academy_render_product_selector(): void {
+	mm_academy_render_selector( get_the_ID() );
+}
 
 function mm_academy_render_currency_switcher(): void {
 	$currency = mm_academy_currency();
@@ -56,49 +60,99 @@ function mm_academy_render_selector( $product_id ): void {
 	$quote = mm_academy_quote( $product_id, $preselected, $initial_mode, $currency, get_current_user_id() );
 	$ready = ! is_wp_error( $quote ) ? mm_academy_purchase_ready( $quote ) : $quote;
 	$remaining = array_values( array_diff( array_column( $sections, 'id' ), $owned ) );
+	$setup_pending = mm_academy_bundle_setup_pending( $product_id );
 	?>
 	<section class="mm-course-picker" aria-labelledby="mm-picker-title-<?php echo $product_id; ?>" dir="rtl">
-		<div class="mm-picker-heading"><span class="mm-eyebrow">انتخاب مسیر یادگیری</span><h2 id="mm-picker-title-<?php echo $product_id; ?>"><?php echo $bundle ? 'دوره‌های این مجموعه آموزشی' : 'از جایی شروع کنید که برای شما مهم است'; ?></h2><p><?php echo $bundle ? 'یک یا چند دوره مستقل را انتخاب کنید یا مجموعه را کامل بخرید. هر دوره خریداری‌شده کلید اسپات‌پلیر خود را دارد.' : 'دوره کامل یا سرفصل‌های دلخواهتان را در همین صفحه انتخاب کنید.'; ?></p></div>
-		<?php if ( mm_academy_bundle_setup_pending( $product_id ) ) : ?>
+		<div class="mm-picker-heading">
+			<h2 id="mm-picker-title-<?php echo $product_id; ?>"><?php echo $bundle ? 'دوره‌های این مجموعه' : 'انتخاب سرفصل‌های دوره'; ?></h2>
+			<?php if ( $remaining && ! $setup_pending ) : ?>
+				<p><?php echo $bundle ? 'یک یا چند دوره را انتخاب کنید یا کل مجموعه را بخرید.' : 'دورهٔ کامل یا سرفصل‌های دلخواهتان را انتخاب کنید.'; ?></p>
+			<?php endif; ?>
+		</div>
+		<?php if ( $setup_pending ) : ?>
 			<p class="mm-picker-empty">ثبت‌نام این مجموعه پس از تکمیل اطلاعات آموزشی باز خواهد شد.</p>
 		<?php elseif ( ! $sections ) : ?>
 			<p class="mm-picker-empty">اطلاعات ثبت‌نام و سرفصل‌های این آموزش به‌زودی منتشر می‌شود.</p>
 		<?php elseif ( ! $remaining ) : ?>
 			<div class="mm-owned-message"><h3>این آموزش در حساب شماست</h3><p><?php echo $bundle ? 'تمام دوره‌های این مجموعه در حساب شما ثبت شده‌اند؛ وضعیت صدور را در آموزش‌های من بررسی کنید.' : 'به همه سرفصل‌های فعلی دسترسی دارید.'; ?></p><a class="mm-button" href="<?php echo esc_url( wc_get_account_endpoint_url( 'my-courses' ) ); ?>">ورود به دوره‌های من</a></div>
 		<?php else : ?>
+		<?php $checkout_id = wp_unique_id( 'mm-course-checkout-' ); ?>
 		<form class="mm-course-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-mm-course="<?php echo $product_id; ?>" data-mm-bundle="<?php echo $bundle ? '1' : '0'; ?>">
 			<input type="hidden" name="action" value="mm_academy_add">
 			<input type="hidden" name="product_id" value="<?php echo $product_id; ?>">
 			<input type="hidden" name="catalog_version" value="<?php echo esc_attr( mm_academy_catalog_version( $product_id ) ); ?>">
 			<input type="hidden" name="quote_fingerprint" value="<?php echo esc_attr( ! is_wp_error( $quote ) ? mm_academy_quote_fingerprint( $quote ) : '' ); ?>">
 			<?php wp_nonce_field( 'mm_academy_shop', 'nonce', false ); ?>
-			
-			<fieldset class="mm-purchase-modes"><legend class="screen-reader-text">نوع ثبت‌نام</legend>
-				<label class="mm-mode-option<?php echo null === $full_price ? ' is-unavailable' : ''; ?>"><input type="radio" name="mm_mode" value="full" <?php checked( $initial_mode, 'full' ); ?> <?php disabled( null === $full_price ); ?>><span><strong><?php echo $bundle ? ( $owned ? 'تکمیل مجموعه' : 'خرید مجموعه کامل' ) : ( $owned ? 'تکمیل دوره' : 'دوره کامل' ); ?></strong><small><?php echo null === $full_price ? 'ثبت‌نام کامل هنوز فعال نیست' : ( $owned ? 'خرید بخش‌های باقی‌مانده' : 'دسترسی به تمام بخش‌های فعلی' ); ?></small></span></label>
-				<label class="mm-mode-option"><input type="radio" name="mm_mode" value="selected" <?php checked( $initial_mode, 'selected' ); ?>><span><strong><?php echo $bundle ? 'انتخاب دوره‌های مستقل' : 'انتخاب سرفصل'; ?></strong><small>یک یا چند بخش متناسب با نیاز شما</small></span></label>
-			</fieldset>
-			<div class="mm-section-list">
-				<?php foreach ( $sections as $index => $row ) :
-					$is_owned = in_array( $row['id'], $owned, true );
-					$price = mm_academy_minor_units( $row[ 'price_' . strtolower( $currency ) ] ?? '', $currency );
-					$available = ! $is_owned && null !== $price;
-					?>
-					<div class="mm-section-row<?php echo $is_owned ? ' is-owned' : ''; ?>">
-						
-						<label class="mm-section-select"><input type="checkbox" name="mm_sections[]" value="<?php echo esc_attr( $row['id'] ); ?>" <?php checked( ! $is_owned && ( 'full' === $initial_mode || in_array( $row['id'], $preselected, true ) ) ); ?> <?php disabled( ! $available ); ?> data-mm-selectable="<?php echo $available ? '1' : '0'; ?>"><span class="mm-section-number" aria-hidden="true"><?php echo esc_html( sprintf( '%02d', $index + 1 ) ); ?></span><span class="mm-section-name"><strong><?php echo esc_html( $row['title'] ); ?></strong><?php if ( ! empty( $row['minutes'] ) ) : ?><small><?php echo esc_html( number_format_i18n( $row['minutes'] ) ); ?> دقیقه آموزش</small><?php endif; ?></span></label>
-						<span class="mm-section-price"><?php echo $is_owned ? '<span class="mm-owned-badge">خریداری شده</span>' : ( null === $price ? '<span class="mm-unavailable-label">ثبت‌نام تکی به‌زودی</span>' : wp_kses_post( mm_academy_money( mm_academy_decimal( $price, $currency ), $currency ) ) ); ?></span>
-						<?php if ( ! empty( $row['description'] ) ) : ?><details class="mm-section-details"><summary><?php echo $bundle ? 'درباره این دوره' : 'درباره این سرفصل'; ?></summary><p><?php echo nl2br( esc_html( $row['description'] ) ); ?></p></details><?php endif; ?>
+			<div class="mm-picker-options">
+				<fieldset class="mm-purchase-modes">
+					<legend class="screen-reader-text">نوع ثبت‌نام</legend>
+					<label class="mm-mode-option<?php echo null === $full_price ? ' is-unavailable' : ''; ?>">
+						<input type="radio" name="mm_mode" value="full" <?php checked( $initial_mode, 'full' ); ?> <?php disabled( null === $full_price ); ?>>
+						<span>
+							<strong><?php echo $bundle ? ( $owned ? 'تکمیل مجموعه' : 'خرید مجموعه کامل' ) : ( $owned ? 'تکمیل دوره' : 'دوره کامل' ); ?></strong>
+							<small><?php echo null === $full_price ? 'ثبت‌نام کامل هنوز فعال نیست' : ( $owned ? 'خرید بخش‌های باقی‌مانده' : 'دسترسی به تمام بخش‌های فعلی' ); ?></small>
+						</span>
+					</label>
+					<label class="mm-mode-option">
+						<input type="radio" name="mm_mode" value="selected" <?php checked( $initial_mode, 'selected' ); ?>>
+						<span>
+							<strong><?php echo $bundle ? 'انتخاب دوره‌های مستقل' : 'انتخاب سرفصل'; ?></strong>
+							<small>یک یا چند بخش دلخواه</small>
+						</span>
+					</label>
+				</fieldset>
+				<?php if ( count( $sections ) > 4 ) : ?>
+					<a class="mm-checkout-jump" href="#<?php echo esc_attr( $checkout_id ); ?>">مشاهدهٔ مبلغ و سبد خرید <span aria-hidden="true">↓</span></a>
+				<?php endif; ?>
+				<div class="mm-section-list">
+					<?php foreach ( $sections as $row ) :
+						$is_owned = in_array( $row['id'], $owned, true );
+						$price = mm_academy_minor_units( $row[ 'price_' . strtolower( $currency ) ] ?? '', $currency );
+						$available = ! $is_owned && null !== $price;
+						?>
+						<div class="mm-section-row<?php echo $is_owned ? ' is-owned' : ''; ?>">
+							<label class="mm-section-select">
+								<input type="checkbox" name="mm_sections[]" value="<?php echo esc_attr( $row['id'] ); ?>" <?php checked( ! $is_owned && ( 'full' === $initial_mode || in_array( $row['id'], $preselected, true ) ) ); ?> <?php disabled( ! $available ); ?> data-mm-selectable="<?php echo $available ? '1' : '0'; ?>">
+								<span class="mm-section-name">
+									<strong><?php echo esc_html( $row['title'] ); ?></strong>
+									<?php if ( ! empty( $row['minutes'] ) ) : ?><small><?php echo esc_html( number_format_i18n( $row['minutes'] ) ); ?> دقیقه آموزش</small><?php endif; ?>
+								</span>
+								<span class="mm-section-price">
+									<?php if ( $is_owned ) : ?>
+										<span class="mm-owned-badge">خریداری شده</span>
+									<?php elseif ( null === $price ) : ?>
+										<span class="mm-unavailable-label">ثبت‌نام تکی به‌زودی</span>
+									<?php else : ?>
+										<?php echo wp_kses_post( mm_academy_money( mm_academy_decimal( $price, $currency ), $currency ) ); ?>
+									<?php endif; ?>
+								</span>
+							</label>
+							<?php if ( ! empty( $row['description'] ) ) : ?>
+								<details class="mm-section-details">
+									<summary><?php echo $bundle ? 'درباره این دوره' : 'درباره این سرفصل'; ?></summary>
+									<p><?php echo nl2br( esc_html( $row['description'] ) ); ?></p>
+								</details>
+							<?php endif; ?>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
+			<div id="<?php echo esc_attr( $checkout_id ); ?>" class="mm-picker-checkout" tabindex="-1">
+				<div class="mm-purchase-summary">
+					<div>
+						<span class="mm-summary-label">مبلغ انتخاب شما</span>
+						<strong class="mm-quote-total" aria-live="polite"><?php echo ! is_wp_error( $quote ) ? wp_kses_post( mm_academy_money( $quote['total'], $currency ) ) : ( $bundle ? 'دوره‌های موردنظر را انتخاب کنید' : 'سرفصل‌ها را انتخاب کنید' ); ?></strong>
+						<small class="mm-quote-count"><?php echo ! is_wp_error( $quote ) ? esc_html( number_format_i18n( count( $quote['sections'] ) ) . ( $bundle ? ' دوره' : ' سرفصل' ) ) : ''; ?></small>
 					</div>
-				<?php endforeach; ?>
+					<button class="mm-button mm-add-course" type="submit" <?php disabled( is_wp_error( $ready ) && 'selected' !== $initial_mode ); ?>>
+						افزودن به سبد خرید <span aria-hidden="true">←</span>
+					</button>
+				</div>
+				<p class="mm-quote-message" role="status" aria-live="polite"><?php echo is_wp_error( $ready ) && 'selected' !== $initial_mode ? esc_html( $ready->get_error_message() ) : ''; ?></p>
+				<?php if ( $bundle ) : ?><p class="mm-purchase-note">سهمیه دستگاه‌ها برای هر دوره مستقل است؛ خرید ظرفیت اضافه فقط روی لایسنس همان دوره اعمال می‌شود.</p><?php endif; ?>
+				<p class="mm-purchase-note">قیمت ریالی و دلاری مستقل است. دسترسی به نام حساب شما ثبت می‌شود و مشاهده آموزش با اسپات‌پلیر خواهد بود.</p>
+				<?php if ( $owned ) : ?><p class="mm-purchase-note">در تکمیل دوره، مبلغ کمترِ قیمت بسته کامل و مجموع قیمت فعلی بخش‌های باقی‌مانده محاسبه می‌شود. خریدهای قبلی دوباره محاسبه نمی‌شوند.</p><?php endif; ?>
 			</div>
-			<div class="mm-purchase-summary">
-				<div><span class="mm-summary-label"><?php echo 'مبلغ انتخاب شما'; ?></span><strong class="mm-quote-total" aria-live="polite"><?php echo ! is_wp_error( $quote ) ? wp_kses_post( mm_academy_money( $quote['total'], $currency ) ) : ( $bundle ? 'دوره‌های موردنظر را انتخاب کنید' : 'سرفصل‌ها را انتخاب کنید' ); ?></strong><small class="mm-quote-count"><?php echo ! is_wp_error( $quote ) ? esc_html( count( $quote['sections'] ) . ( $bundle ? ' دوره' : ' سرفصل' ) ) : ''; ?></small></div>
-				<button class="mm-button mm-add-course" type="submit" <?php disabled( is_wp_error( $ready ) && 'selected' !== $initial_mode ); ?>>افزودن به سبد خرید <span aria-hidden="true">←</span></button>
-			</div>
-			<p class="mm-quote-message" role="status" aria-live="polite"><?php echo is_wp_error( $ready ) && 'selected' !== $initial_mode ? esc_html( $ready->get_error_message() ) : ''; ?></p>
-			<?php if ( $bundle ) : ?><p class="mm-purchase-note">سهمیه دستگاه‌ها برای هر دوره مستقل است؛ خرید ظرفیت اضافه فقط روی لایسنس همان دوره اعمال می‌شود.</p><?php endif; ?>
-			<p class="mm-purchase-note">قیمت ریالی و دلاری مستقل است. دسترسی به نام حساب شما ثبت می‌شود و مشاهده آموزش با اسپات‌پلیر خواهد بود.</p>
-			<?php if ( $owned ) : ?><p class="mm-purchase-note">در تکمیل دوره، مبلغ کمترِ قیمت بسته کامل و مجموع قیمت فعلی بخش‌های باقی‌مانده محاسبه می‌شود. خریدهای قبلی دوباره محاسبه نمی‌شوند.</p><?php endif; ?>
 		</form>
 		<?php endif; ?>
 	</section>

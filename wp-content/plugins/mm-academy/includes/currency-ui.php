@@ -158,6 +158,6 @@ add_action('wp_enqueue_scripts', function () {
         MM_ACADEMY_URL . 'assets/currency-ui.js',
         array(),
         MM_ACADEMY_VERSION,
-        true
+        array('in_footer' => true, 'strategy' => 'defer')
     );
 }, 60);

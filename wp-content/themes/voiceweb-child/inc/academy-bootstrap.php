@@ -60,3 +60,52 @@ add_filter( 'woocommerce_get_price_html', static function ( $html, $product ) {
     }
     return $html;
 }, 30, 2 );
+
+/** Present the course picker below the native product introduction. */
+add_action( 'wp', static function () {
+    if ( ! is_singular( 'product' )
+        || ! function_exists( 'mm_academy_render_product_selector' )
+        || ! function_exists( 'mm_academy_render_product_device_policy' )
+        || ! mm_academy_is_course( get_queried_object_id() )
+    ) {
+        return;
+    }
+
+    add_filter( 'body_class', static fn( array $classes ): array => array_merge( $classes, array( 'mm-course-product' ) ) );
+    add_filter( 'cn/page-keys', static fn( array $keys ): array => array_merge( $keys, array( 'academy-course' ) ), 30 );
+
+    remove_action( 'woocommerce_single_product_summary', 'mm_academy_render_product_selector', 30 );
+    remove_action( 'woocommerce_single_product_summary', 'mm_academy_render_product_device_policy', 32 );
+    add_action( 'woocommerce_single_product_summary', static function () {
+        ?>
+        <a class="mm-course-jump" href="#course-sections">
+            گزینه‌های ثبت‌نام <span aria-hidden="true">↓</span>
+        </a>
+        <?php
+    }, 24 );
+    add_action( 'woocommerce_after_single_product_summary', static function () {
+        echo '<div id="course-sections" class="mm-course-enrollment" tabindex="-1">';
+        mm_academy_render_product_selector();
+        mm_academy_render_product_device_policy();
+        echo '</div>';
+    }, 5 );
+
+    add_filter( 'woocommerce_single_product_image_thumbnail_html', static function ( $html ) {
+        if ( ! str_contains( $html, 'woocommerce-product-gallery__image--placeholder' ) ) {
+            return $html;
+        }
+
+        $portrait = get_stylesheet_directory_uri() . '/assets/images/mahmoud-moghaddasi.jpg';
+        ob_start();
+        ?>
+        <figure class="mm-course-instructor">
+            <img class="mm-course-instructor__photo" src="<?php echo esc_url( $portrait ); ?>" alt="" width="640" height="640" decoding="async">
+            <figcaption class="mm-course-instructor__caption">
+                <span>مدرس دوره</span>
+                <strong>محمود مقدسی</strong>
+            </figcaption>
+        </figure>
+        <?php
+        return ob_get_clean();
+    } );
+}, 20 );
