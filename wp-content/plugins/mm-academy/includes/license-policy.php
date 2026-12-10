@@ -464,17 +464,18 @@ function mm_academy_license_portal_card( array $license ): void {
     $key_id      = 'mm-license-key-' . absint( $license['id'] ?? 0 );
     $course_link = get_permalink( $course_id );
     $thumbnail   = get_the_post_thumbnail( $course_id, 'thumbnail', array( 'class' => 'mm-license-card__cover', 'alt' => '', 'loading' => 'lazy' ) );
+    $receipt     = is_order_received_page();
     ?>
-    <article class="mm-license-card" dir="rtl" aria-label="<?php echo esc_attr( 'دسترسی دوره ' . $title ); ?>">
+    <article class="mm-license-card<?php echo $receipt ? ' mm-license-card--receipt' : ''; ?>" dir="rtl" aria-label="<?php echo esc_attr( 'دسترسی دوره ' . $title ); ?>">
         <div class="mm-license-card__head">
             <div class="mm-license-card__identity">
                 <?php if ( $thumbnail ) : ?>
                     <?php echo $thumbnail; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php else : ?>
+                <?php elseif ( ! $receipt ) : ?>
                     <div class="mm-license-card__cover mm-license-card__cover--fallback" aria-hidden="true">◈</div>
                 <?php endif; ?>
                 <div>
-                    <span class="mm-eyebrow">کتابخانهٔ آموزشی شما</span>
+                    <?php if ( ! $receipt ) : ?><span class="mm-eyebrow">کتابخانهٔ آموزشی شما</span><?php endif; ?>
                     <h3><?php echo esc_html( $title ); ?></h3>
                     <?php if ( $course_link ) : ?>
                         <a class="mm-license-course-link" href="<?php echo esc_url( $course_link ); ?>">مشاهدهٔ سرفصل‌های دوره <span aria-hidden="true">←</span></a>
@@ -489,13 +490,20 @@ function mm_academy_license_portal_card( array $license ): void {
         <div class="mm-license-metrics" aria-label="خلاصه دسترسی">
             <div class="mm-license-metric"><span><?php echo ! empty( $license['spot_courses'] ) || mm_academy_is_bundle( $course_id ) ? 'دوره‌های مجموعه' : 'سرفصل‌های خریداری‌شده'; ?></span><strong><?php echo esc_html( number_format_i18n( count( $rights ) ) ); ?></strong></div>
             <div class="mm-license-metric"><span>سقف کل دستگاه‌ها</span><strong><?php echo esc_html( number_format_i18n( absint( $quota['p0'] ?? 0 ) ) ); ?></strong></div>
-            <div class="mm-license-metric"><span>کلید اختصاصی دوره</span><strong><?php echo $is_ready ? 'آمادهٔ استفاده' : 'در حال آماده‌سازی'; ?></strong></div>
+            <?php if ( ! $receipt ) : ?>
+                <div class="mm-license-metric"><span>کلید اختصاصی دوره</span><strong><?php echo $is_ready ? 'آمادهٔ استفاده' : 'در حال آماده‌سازی'; ?></strong></div>
+            <?php endif; ?>
         </div>
 
         <section class="mm-license-secret" aria-labelledby="<?php echo esc_attr( $key_id . '-title' ); ?>">
             <div class="mm-license-secret__heading">
-                <div><h4 id="<?php echo esc_attr( $key_id . '-title' ); ?>">کلید ورود به اسپات‌پلیر</h4><p>برای تمام سیستم‌عامل‌های مجاز از همین کلید استفاده کنید؛ کلید جداگانه‌ای برای ویندوز یا لینوکس صادر نمی‌شود.<?php echo ! empty( $license['spot_courses'] ) ? ' همه دوره‌های مجموعه با همین کلید باز می‌شوند.' : ''; ?></p></div>
-                <?php if ( $is_ready ) : ?><span class="mm-license-secret__tag">آمادهٔ کپی</span><?php endif; ?>
+                <div>
+                    <h4 id="<?php echo esc_attr( $key_id . '-title' ); ?>">کلید ورود به اسپات‌پلیر</h4>
+                    <?php if ( ! $receipt || $is_ready ) : ?>
+                        <p><?php echo ! empty( $license['spot_courses'] ) ? 'دوره‌های این مجموعه با همین کلید باز می‌شوند.' : 'این کلید برای همهٔ سیستم‌عامل‌های مجاز دوره قابل استفاده است.'; ?></p>
+                    <?php endif; ?>
+                </div>
+                <?php if ( $is_ready && ! $receipt ) : ?><span class="mm-license-secret__tag">آمادهٔ کپی</span><?php endif; ?>
             </div>
             <?php if ( $is_ready ) : ?>
                 <div class="mm-license-secret__code">
@@ -509,13 +517,21 @@ function mm_academy_license_portal_card( array $license ): void {
             <a class="mm-license-help-link" href="https://spotplayer.ir/" target="_blank" rel="noopener noreferrer">دانلود اسپات‌پلیر از وب‌سایت رسمی <span aria-hidden="true">↗</span></a>
         </section>
 
+        <?php if ( $receipt ) : ?>
+        <details class="mm-license-platforms">
+            <summary class="mm-license-platforms__head">
+                <span>سهمیه و مدیریت دستگاه‌ها</span>
+            </summary>
+        <?php else : ?>
         <section class="mm-license-platforms" aria-label="سیستم‌عامل‌ها و دستگاه‌های مجاز">
             <div class="mm-license-platforms__head">
                 <div><h4>سهمیهٔ فعال‌سازی دستگاه‌ها</h4><p>سقف مجاز هر سیستم‌عامل را ببینید و در صورت نیاز دستگاه اضافه بخرید.</p></div>
                 <span class="mm-license-total"><?php echo esc_html( number_format_i18n( absint( $quota['p0'] ?? 0 ) ) ); ?> دستگاه در مجموع</span>
             </div>
+        <?php endif; ?>
+            <div class="mm-license-platforms__body">
             <?php if ( function_exists( 'mm_academy_operations_ready' ) && mm_academy_operations_ready() ) : ?>
-                <p><a href="<?php echo esc_url( wc_get_account_endpoint_url( 'manage-devices' ) ); ?>">مدیریت دستگاه‌ها و درخواست تعویض</a></p>
+                <a class="mm-license-device-link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'manage-devices' ) ); ?>">مدیریت دستگاه‌ها و درخواست تعویض</a>
             <?php endif; ?>
             <div class="mm-platform-grid">
                 <?php
@@ -554,7 +570,12 @@ function mm_academy_license_portal_card( array $license ): void {
                 <?php endif; ?>
             </div>
             <p class="mm-device-notice">این اعداد «سقف مجاز» هستند، نه شمار دستگاه‌های فعال‌شده. تعداد دستگاه‌های مصرف‌شده در این بخش از API عمومی اسپات‌پلیر قابل دریافت نیست.</p>
+            </div>
+        <?php if ( $receipt ) : ?>
+        </details>
+        <?php else : ?>
         </section>
+        <?php endif; ?>
 
         <div class="mm-license-card__footer">
             <form method="post" class="mm-license-again" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -577,14 +598,6 @@ function mm_academy_license_portal_card( array $license ): void {
     </article>
     <?php
 }
-
-/** The order detail view needs the same styled license card and copy handler as My Courses. */
-add_action( 'wp_enqueue_scripts', static function () {
-    if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'view-order' ) && is_user_logged_in() ) {
-        wp_enqueue_style( 'mm-academy-account-style', MM_ACADEMY_URL . 'assets/account.css', array(), MM_ACADEMY_VERSION );
-        wp_enqueue_script( 'mm-academy-account', MM_ACADEMY_URL . 'assets/account.js', array(), MM_ACADEMY_VERSION, true );
-    }
-}, 30 );
 
 /** Customer order pages: status and link, without disclosing keys to guests. */
 add_action( 'woocommerce_order_details_after_order_table', static function ( $order ) {

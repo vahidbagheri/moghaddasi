@@ -67,9 +67,9 @@ add_action( 'init', static function () {
 	}
 }, 99 );
 
-/** Load account assets before wp_head, including My Courses and order details. */
+/** Load the license card styles and copy action wherever a customer can see a card. */
 add_action( 'wp_enqueue_scripts', static function () {
-    if ( ! function_exists( 'is_account_page' ) || ! is_account_page() || ! is_user_logged_in() ) {
+    if ( ! function_exists( 'is_account_page' ) || ! is_user_logged_in() || ( ! is_account_page() && ! is_order_received_page() ) ) {
         return;
     }
     wp_enqueue_style( 'mm-academy-account-style', MM_ACADEMY_URL . 'assets/account.css', array(), MM_ACADEMY_VERSION );

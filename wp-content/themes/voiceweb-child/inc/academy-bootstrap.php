@@ -61,6 +61,19 @@ add_filter( 'woocommerce_get_price_html', static function ( $html, $product ) {
     return $html;
 }, 30, 2 );
 
+/** Polish the Persian labels of the classic cart controls. */
+add_action( 'wp', static function () {
+    if ( ! function_exists( 'is_cart' ) || ! is_cart() || ! cn_is_persian_language() ) {
+        return;
+    }
+
+    $labels = array(
+        'Apply coupon' => 'اعمال کد تخفیف',
+        'Update cart'  => 'به‌روزرسانی سبد خرید',
+    );
+    add_filter( 'gettext_woocommerce', static fn( $translation, $text ) => $labels[ $text ] ?? $translation, 10, 2 );
+} );
+
 /** Present the course picker below the native product introduction. */
 add_action( 'wp', static function () {
     if ( ! is_singular( 'product' )

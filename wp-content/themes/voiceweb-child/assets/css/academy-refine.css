@@ -97,3 +97,99 @@
 .vw-store-category__image:empty::after{content:'◇';color:#6e9782;font-size:48px}
 
 .mm-catalogue-pending{display:inline-flex;font-size:12px;line-height:1.75;color:#8b6c3e;background:#f8f0dd;border-radius:20px;padding:4px 11px}
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .shop_table td.actions {
+  padding: clamp(12px, 2vw, 18px);
+  text-align: end;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon {
+  display: inline-grid;
+  float: inline-start;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon #coupon_code {
+  float: none;
+  inline-size: clamp(156px, 18vw, 232px);
+  min-inline-size: 0;
+  min-block-size: 46px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #c9d5ca;
+  border-radius: 10px;
+  background: #fff;
+  color: #203c32;
+  text-align: start;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions #coupon_code::placeholder {
+  color: #54645b;
+  opacity: 1;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button:is([name="apply_coupon"], [name="update_cart"]) {
+  float: none;
+  inline-size: auto;
+  min-block-size: 46px;
+  margin: 0;
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .shop_table td.actions .coupon button[name="apply_coupon"] {
+  inline-size: max-content;
+  white-space: nowrap;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .shop_table td.actions .coupon .coupon-error-notice {
+  grid-column: 1 / -1;
+  float: none;
+  inline-size: auto;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button[name="update_cart"] {
+  border-color: #9db5a5;
+  background: #eaf2eb;
+  color: #244e3e;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button[name="update_cart"]:hover:not(:disabled) {
+  border-color: #618976;
+  background: #dcebe0;
+}
+
+.vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button[name="update_cart"]:is(:disabled, .disabled, [aria-disabled="true"]) {
+  border-color: #d5dcd5;
+  background: #f0f3ef;
+  color: #536159;
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon {
+    display: grid;
+    float: none;
+    inline-size: 100%;
+  }
+
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon::before,
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon::after { display: none; }
+
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon #coupon_code,
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button[name="update_cart"] { inline-size: 100%; }
+  .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon + button[name="update_cart"] { margin-block-start: 10px; }
+}

@@ -122,6 +122,141 @@ body.woocommerce-account .woocommerce-orders-table__cell-mm_license{font-size:12
   .mm-status{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.mm-license-card *{scroll-behavior:auto!important}}
+
+.mm-license-device-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-end: 10px;
+  color: #225b4a;
+  font-size: .88rem;
+  text-underline-offset: 3px;
+}
+
+.mm-license-card--receipt {
+  --mm-receipt-space: clamp(14px, 3vw, 26px);
+  --mm-receipt-border: #e1e8df;
+}
+
+.mm-license-card--receipt .mm-license-card__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px 20px;
+  padding: var(--mm-receipt-space);
+}
+
+.mm-license-card--receipt .mm-license-card__identity > div { min-width: 0; }
+.mm-license-card--receipt .mm-license-card__head h3 {
+  margin: 0 0 3px;
+  overflow-wrap: anywhere;
+}
+
+.mm-license-card--receipt .mm-license-course-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: .83rem;
+}
+
+.mm-license-card--receipt .mm-status {
+  width: fit-content;
+  margin: 0;
+  white-space: normal;
+  font-size: .78rem;
+  line-height: 1.65;
+}
+
+.mm-license-card--receipt .mm-status__dot { flex: 0 0 7px; }
+.mm-license-card--receipt .mm-status-review { color: #774b1e; }
+
+.mm-license-card--receipt .mm-license-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 var(--mm-receipt-space) !important;
+}
+
+.mm-license-card--receipt .mm-license-metric {
+  gap: 2px;
+  padding: 12px 0;
+}
+
+.mm-license-card--receipt .mm-license-metric + .mm-license-metric {
+  border-inline-start: 1px solid var(--mm-receipt-border);
+  padding-inline-start: 16px;
+}
+
+.mm-license-card--receipt .mm-license-metric + .mm-license-metric::before { display: none; }
+.mm-license-card--receipt .mm-license-metric span { color: #52635a; font-size: .78rem; }
+.mm-license-card--receipt .mm-license-secret { padding: var(--mm-receipt-space); }
+.mm-license-card--receipt .mm-license-secret p { color: #52635a; font-size: .88rem; }
+.mm-license-card--receipt .mm-license-secret__waiting { color: #724e28 !important; }
+
+.mm-license-card--receipt .mm-license-help-link {
+  min-height: 40px;
+  margin-block-start: 8px;
+  font-size: .83rem;
+}
+
+.mm-license-card--receipt .mm-license-platforms {
+  padding: 0;
+  border-color: var(--mm-receipt-border);
+}
+
+.mm-license-card--receipt .mm-license-platforms__head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px var(--mm-receipt-space);
+  color: #264b3c;
+  font-size: .9rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.mm-license-card--receipt .mm-license-platforms__head::-webkit-details-marker { display: none; }
+.mm-license-card--receipt .mm-license-platforms__head::after {
+  content: '';
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.mm-license-card--receipt .mm-license-platforms[open] .mm-license-platforms__head::after { transform: rotate(225deg); }
+.mm-license-card--receipt .mm-license-platforms__head:focus-visible { outline-offset: -4px; }
+.mm-license-card--receipt .mm-license-platforms__body { padding: 0 var(--mm-receipt-space) var(--mm-receipt-space); }
+.mm-license-card--receipt .mm-platform__unavailable,
+.mm-license-card--receipt .mm-device-notice { color: #52635a; }
+
+.mm-license-card--receipt .mm-license-card__footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 24px;
+  align-items: start;
+  padding: 12px var(--mm-receipt-space);
+  border-color: var(--mm-receipt-border);
+}
+
+.mm-license-card--receipt .mm-license-help {
+  min-width: 0;
+  max-width: none;
+}
+
+@media (max-width: 590px) {
+  .mm-license-card--receipt .mm-license-card__head,
+  .mm-license-card--receipt .mm-license-card__footer { grid-template-columns: minmax(0, 1fr); }
+}
+
 .mm-replacement-account .mm-replacement-card {
   margin-block: 14px;
   padding: clamp(14px, 3vw, 22px);
