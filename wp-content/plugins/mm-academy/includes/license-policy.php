@@ -231,6 +231,11 @@ function mm_academy_activation_quote( int $user_id, int $course_id, string $plat
 		return new WP_Error( 'license_review', 'وضعیت فعلی لایسنس نیازمند بررسی پشتیبانی است.' );
 	}
 	$current = mm_academy_device_quota( $user_id, $course_id, $license );
+	if ( function_exists( 'mm_academy_replacement_credits' ) ) {
+		$credits = mm_academy_replacement_credits( $license, true );
+		if ( ! $credits['valid'] ) { return new WP_Error( 'capacity', 'تاریخچه ظرفیت در دسترس نیست. دوباره تلاش کنید.' ); }
+		$current = mm_academy_replacement_cumulative( $current, $credits['counts'] );
+	}
 	if ( (int) $current['p0'] >= 99 || (int) $current[$platform] >= 99 || (int) $current[$platform] === 0 ) {
 		return new WP_Error( 'capacity', 'برای این سیستم‌عامل افزایش ظرفیت خودکار در دسترس نیست.' );
 	}
@@ -347,7 +352,7 @@ add_action( 'admin_post_mm_academy_activation_upgrade', static function () {
 function mm_academy_activation_order_paid( int $order_id ): void {
     if ( get_option( 'mm_academy_activation_schema' ) !== '3' ) { return; }
 	$order = wc_get_order( $order_id );
-	if ( ! $order || ! $order->is_paid() ) { return; }
+	if ( ! mm_academy_order_payment_confirmed( $order ) ) { return; }
 	$data = $order->get_meta( '_mm_activation_upgrade', true );
 	if ( ! is_array( $data ) || empty( $data['request_id'] ) ) { return; }
 	$user_id = (int) $order->get_customer_id();
@@ -452,6 +457,10 @@ function mm_academy_license_portal_card( array $license ): void {
     $is_active   = $is_ready && (string) $license['state'] === 'active';
     $state_title = $is_active ? 'دسترسی فعال' : ( $is_ready ? 'در حال همگام‌سازی' : 'در انتظار صدور یا بررسی' );
     $state_class = $is_active ? 'active' : ( $is_ready ? 'pending' : 'review' );
+    if ( $is_ready && in_array( $license['state'], array( 'error', 'sync_rejected' ), true ) ) {
+        $state_title = 'همگام‌سازی نیاز به بررسی دارد';
+        $state_class = 'review';
+    }
     $key_id      = 'mm-license-key-' . absint( $license['id'] ?? 0 );
     $course_link = get_permalink( $course_id );
     $thumbnail   = get_the_post_thumbnail( $course_id, 'thumbnail', array( 'class' => 'mm-license-card__cover', 'alt' => '', 'loading' => 'lazy' ) );
@@ -505,6 +514,9 @@ function mm_academy_license_portal_card( array $license ): void {
                 <div><h4>سهمیهٔ فعال‌سازی دستگاه‌ها</h4><p>سقف مجاز هر سیستم‌عامل را ببینید و در صورت نیاز دستگاه اضافه بخرید.</p></div>
                 <span class="mm-license-total"><?php echo esc_html( number_format_i18n( absint( $quota['p0'] ?? 0 ) ) ); ?> دستگاه در مجموع</span>
             </div>
+            <?php if ( function_exists( 'mm_academy_operations_ready' ) && mm_academy_operations_ready() ) : ?>
+                <p><a href="<?php echo esc_url( wc_get_account_endpoint_url( 'manage-devices' ) ); ?>">مدیریت دستگاه‌ها و درخواست تعویض</a></p>
+            <?php endif; ?>
             <div class="mm-platform-grid">
                 <?php
                 $platform_codes = array( 'p1' => 'WIN', 'p2' => 'MAC', 'p3' => 'LIN', 'p4' => 'AND', 'p5' => 'IOS', 'p6' => 'WEB' );

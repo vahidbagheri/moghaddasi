@@ -3,7 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_menu', static function () {
-	add_submenu_page( 'mm-academy', 'راهنمای اجرایی اسپات‌پلیر', 'راهنمای اسپات‌پلیر', 'manage_woocommerce', 'mm-academy-spot-guide', 'mm_academy_spot_guide' );
+	add_submenu_page( 'mm-academy', 'راهنمای استفاده', 'راهنمای استفاده', 'manage_woocommerce', 'mm-academy-spot-guide', 'mm_academy_spot_guide' );
 }, 35 );
 
 function mm_academy_spot_guide(): void {
@@ -25,8 +25,10 @@ function mm_academy_spot_guide(): void {
 			وجود تنظیمات به معنی موفقیت تست پرداخت یا صدور واقعی نیست.</p></div>
 		<nav aria-label="فهرست راهنما" class="mm-guide-links">
 			<a href="#mm-guide-setup">شروع کار</a>
+			<a href="#mm-guide-credit">اعتبار و تعرفه</a>
 			<a href="#mm-guide-product">پیکربندی دوره</a>
 			<a href="#mm-guide-devices">دستگاه و لایسنس</a>
+			<a href="#mm-guide-replacement">تعویض دستگاه</a>
 			<a href="#mm-guide-payment">پرداخت</a>
 			<a href="#mm-guide-operations">پشتیبانی</a>
 			<a href="#mm-guide-tests">تست تحویل</a>
@@ -43,6 +45,13 @@ function mm_academy_spot_guide(): void {
 			<p><strong>نکته:</strong> افزونه آکادمی، صدور و به‌روزرسانی لایسنس خودش را مدیریت می‌کند. برای همان محصول، هم‌زمان صدور خودکار افزونهٔ رسمی اسپات‌پلیر را فعال نکنید تا دو سیستم برای یک سفارش کلید صادر نکنند.</p>
 		</section>
 
+		<section id="mm-guide-credit"><h2>تعرفه و اعتبار حساب مدرس</h2>
+			<p>اسپات‌پلیر برای فضای نگهداری ویدئو پلن جداگانه دارد. هزینهٔ لایسنس با تعداد دوره، حجم محتوای مشمول تعرفه و تعداد دستگاه‌های ثبت‌شده تغییر می‌کند. قیمت‌های رسمی را از صفحهٔ تعرفه بخوانید و قبل از اقدام، واحد و صورتحساب را در پنل مدرس بررسی کنید.</p>
+			<p>طبق راهنمای رسمی، بالا بردن سقف دستگاه به‌خودی‌خود هزینهٔ دستگاه اضافه را کسر نمی‌کند. ثبت دستگاه اضافه می‌تواند هزینه داشته باشد. هنگام تعویض هم صورتحساب پنل مدرس را بررسی کنید. هزینه‌ای که دانشجو در ووکامرس می‌پردازد، جداگانه در تنظیمات آکادمی تعیین می‌شود.</p>
+			<p>موجودی و ریز هزینه از API عمومی قابل خواندن نیست. برای افزایش اعتبار وارد پنل مدرس شوید و بخش اعتبار یا پرداخت حساب را بررسی کنید. اگر در وردپرس خطای مربوط به اعتبار دیدید، ابتدا اعتبار را در پنل بررسی کنید و نتیجهٔ صدور را با پنل تطبیق دهید.</p>
+			<p><a href="https://spotplayer.ir/prices" target="_blank" rel="noopener noreferrer">صفحهٔ تعرفهٔ اسپات‌پلیر</a> · <a href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">ورود به پنل مدرسین و بررسی اعتبار</a></p>
+		</section>
+
 		<section id="mm-guide-product"><h2>۲. تعریف محصول، انتخاب سرفصل و نگاشت محتوا</h2>
 			<ol>
 				<li>از <a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=product' ) ); ?>">محصول جدید</a>، محصول ساده بسازید. تیک «فعال‌سازی فروش آموزش» را در تب اختصاصی فعال کنید؛ نیازی به یک محصول به ازای هر سرفصل نیست.</li>
@@ -51,6 +60,19 @@ function mm_academy_spot_guide(): void {
 				<li>در صفحه محصول، کاربر یک، چند یا همهٔ سرفصل‌ها را انتخاب می‌کند. سیستم حقوق دسترسی را از سفارش‌های پرداخت‌شده محاسبه و با اسپات‌پلیر همگام می‌کند.</li>
 				<li>اگر شماره یا ترتیب ویدئوهای پنل را تغییر دادید، پیش از فروش جدید و پیش از همگام‌سازی، نگاشت سرفصل‌های قبلی و لایسنس‌های صادرشده را بررسی کنید.</li>
 			</ol>
+		</section>
+
+		<section id="mm-guide-replacement"><h2>تعویض دستگاه با همان کلید</h2>
+			<ol>
+				<li>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-settings#mm-replacement-settings' ) ); ?>">تنظیمات تعویض دستگاه</a> ثبت درخواست را فعال کنید. تعداد دستگاه رایگان، فاصلهٔ پس از تکمیل، حداکثر دستگاه در درخواست و هزینهٔ هر ارز را تعیین کنید. استثنای تعداد رایگان یا فاصله را در پروفایل دانشجو تنظیم کنید.</li>
+				<li>دانشجو در حساب خود «مدیریت دستگاه‌ها» را باز می‌کند، تعداد دستگاه و دلیل تعویض را وارد می‌کند و وضعیت را همان‌جا می‌بیند. در صورت الزام شمارهٔ تأییدشده، ابتدا تأیید حساب VoiceWeb Auth لازم است.</li>
+				<li>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-replacements' ) ); ?>">آکادمی مقدسی ← تعویض دستگاه‌ها</a> «شروع بررسی» و سپس «تأیید درخواست» را بزنید. اگر هزینه‌ای ثبت شده، پس از پرداخت فاکتور ووکامرس مرحلهٔ لغو باز می‌شود.</li>
+				<li>شناسهٔ همان لایسنس را در پنل مدرس پیدا کنید. دکمهٔ «+» کنار آن را بزنید و دستگاه‌های قبلی را با اطلاعات درخواست شناسایی کنید. برای هر دستگاه روی لغو بزنید.</li>
+				<li>نارنجی یعنی لغو در انتظار اتصال دستگاه است. تنها پس از قرمز شدن هر دستگاه، مرجع ثابت و سیستم‌عامل آن را در وردپرس وارد کنید. ظرفیت فعلی همان لایسنس را در پنل تطبیق دهید و تأیید لغو قطعی را ثبت کنید. اگر دستگاه هنوز آفلاین است، درخواست را باز بگذارید.</li>
+				<li>وردپرس ظرفیت تجمعی همان کلید را ویرایش می‌کند. وقتی دو دستگاه از ظرفیت دو دستگاه قطعی لغو شده باشند، ظرفیت تجمعی می‌تواند به چهار برسد و ظرفیت مجاز معتبر همان دو دستگاه می‌ماند. سهمیهٔ جایگزین به پلتفرم دستگاه لغوشده تعلق دارد. برای پلتفرم دیگر، باید در سقف خریداری‌شدهٔ آن ظرفیت خالی باشد.</li>
+				<li>پس از تأیید همگام‌سازی، نتیجه در حساب و ایمیل دانشجو ثبت می‌شود. در خطا، اعتبار یا اتصال را بررسی و «تلاش مجدد» را بزنید. درخواست دوباره همان ظرفیت را می‌فرستد و کلید، محتوا و واترمارک حفظ می‌شوند.</li>
+			</ol>
+			<p><a href="https://spotplayer.ir/help/license" target="_blank" rel="noopener noreferrer">راهنمای تصویری رسمی لغو دستگاه و توضیح پخش آفلاین</a></p>
 		</section>
 
 		<section id="mm-guide-bundle"><h2>مدل دوم: مجموعه چند دوره مستقل</h2><ol><li>یک محصول ساده بسازید و مدل «مجموعه چند دوره مستقل / خرید تکی و کامل» را انتخاب کنید.</li><li>قیمت ریالی و دلاری هر پارت و قیمت مستقل مجموعه کامل را تنظیم کنید. حداقل دو پارت فعال تعریف کنید؛ هر پارت یک شناسه ۲۴کاراکتری متفاوت از پنل اسپات‌پلیر دارد.</li><li>محدوده خالی به معنی کل همان دوره اسپات‌پلیر، شامل ویدیوهای آینده آن است. در صورت نیاز بازه بسته بدهید.</li><li>خریدار می‌تواند یک یا چند پارت یا کل مجموعه را در یک سفارش بخرد. پس از پرداخت برای هر پارت جدید یک کلید مستقل صادر می‌شود. کلیدهای مشترک نسخه قبلی تغییر نمی‌کنند. سهمیه و خرید دستگاه اضافه برای هر کلید مستقل است. در تکمیل مجموعه فقط دوره‌های باقی‌مانده در سفارش قرار می‌گیرند.</li><li>برای تغییر ترکیب، محصول جدید بسازید. در لغو کامل، لایسنس را در پنل اسپات‌پلیر نیز لغو کنید.</li></ol></section>
@@ -89,7 +111,14 @@ function mm_academy_spot_guide(): void {
 				<li><strong>needs_review:</strong> پاسخ ایجاد لایسنس نامطمئن بوده؛ قبل از هر تلاش ساخت مجدد، پنل اسپات‌پلیر را بررسی و در صورت ساخت، همان کلید را پیوند دهید.</li>
 				<li><strong>revocation_required:</strong> حق دسترسی در سایت لغو شده ولی لغو کامل در پنل اسپات‌پلیر باید جداگانه بررسی و ثبت شود.</li>
 			</ul>
-			<p>بازپرداخت یک دستگاه اضافه باعث درخواست کاهش سهمیه می‌شود. چون دستگاه قبلاً فعال‌شده ممکن است تا همگام‌سازی یا پایان بازهٔ آفلاین فعال بماند، لغو را از پنل مدرس کنترل کنید. بازپرداخت جزئی برای بررسی دستی علامت‌گذاری می‌شود.</p>
+			<p>در خطای موقت ویرایش همان لایسنس، افزونه با فاصلهٔ افزایشی تلاش می‌کند. صدور نامطمئن نیاز به تطبیق در پنل دارد. وضعیت پرداخت سفارش مستقل از این روند است.</p>
+			<p>بازپرداخت یک دستگاه اضافه باعث درخواست کاهش سهمیه می‌شود. چون دستگاه قبلاً فعال‌شده ممکن است تا همگام‌سازی یا پایان بازهٔ آفلاین فعال بماند، لغو را از پنل مدرس کنترل کنید. بازپرداخت جزئی و برگشت وجه تعویض پس از لغو دستگاه نیازمند بررسی دستی است.</p>
+		</section>
+		<section><h2>پرسش‌های متداول</h2>
+			<details><summary>پول سفارش دریافت شده و کلید نمایش داده نشده است</summary><p>سفارش را در ووکامرس باز کنید و «لایسنس و محتوای آموزشی» را ببینید. در صفحهٔ دسترسی آموزش‌ها، آخرین خطا و تاریخچه را بررسی کنید. اگر نتیجهٔ صدور نامشخص است، همان شناسه و کلید ایجادشده را در پنل مدرس پیدا و پیوند دهید.</p></details>
+			<details><summary>درخواست تعویض روی وضعیت لغو مانده است</summary><p>در پنل مدرس بررسی کنید همهٔ دستگاه‌ها قرمز شده‌اند. وضعیت نارنجی معمولاً به این معنی است که پلیر دستگاه قدیمی هنوز به سرور متصل نشده است.</p></details>
+			<details><summary>دانشجو به دستگاه قبلی دسترسی ندارد</summary><p>تا لغو قطعی، افزایش ظرفیت می‌تواند به فعال ماندن یک دستگاه اضافه منجر شود. درخواست را برای بررسی باز بگذارید و وضعیت را با پشتیبانی رسمی اسپات‌پلیر پیگیری کنید.</p></details>
+			<details><summary>دستگاه تازه می‌گوید سهمیه سیستم‌عامل تمام شده است</summary><p>سهمیه همان سیستم‌عامل و سقف کل را جداگانه بررسی کنید. تعویض، ظرفیت آزادشده از پلتفرم دستگاه قبلی را بازمی‌گرداند.</p></details>
 		</section>
 
 		<section id="mm-guide-tests"><h2>۶. چک‌لیست تست قبل از فروش</h2>
@@ -122,7 +151,10 @@ function mm_academy_spot_guide(): void {
 }
 
 add_action( 'mm_academy_admin_dashboard', static function () {
-	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=mm-academy-spot-guide' ) ) . '">راهنمای قدم‌به‌قدم راه‌اندازی اسپات‌پلیر و فروش</a></p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=mm-academy-spot-guide' ) ) . '">راهنمای استفاده</a> ';
+	echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=mm-academy-replacements' ) ) . '">درخواست‌های تعویض دستگاه</a> ';
+	echo '<a class="button" href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل اسپات‌پلیر و اعتبار حساب</a></p>';
+	echo '<p>موجودی و ریز تراکنش‌ها از پنل مدرس قابل بررسی است. خطاهای صدور در <a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ) . '">دسترسی آموزش‌ها</a> ثبت می‌شوند.</p>';
 } );
 
 /** Admin order panel works with legacy orders and HPOS. */
@@ -131,8 +163,11 @@ function mm_academy_order_admin_box( $object ): void {
 	$order = $object instanceof WC_Order ? $object : wc_get_order( $object->ID ?? 0 );
 	if ( ! $order ) { return; }
 	$upgrade = $order->get_meta( '_mm_activation_upgrade', true );
-	echo '<div dir="rtl" style="line-height:1.9"><p><strong>وضعیت پرداخت:</strong> ' . esc_html( $order->is_paid() ? 'تأییدشده' : $order->get_status() ) . '</p>';
-	if ( is_array( $upgrade ) && ! empty( $upgrade['course_id'] ) ) {
+	$replacement = (int) $order->get_meta( '_mm_replacement_request', true );
+	echo '<div dir="rtl" style="line-height:1.9"><p><strong>وضعیت پرداخت</strong> ' . esc_html( mm_academy_order_payment_confirmed( $order ) ? 'تأییدشده' : 'تأیید نشده' ) . '</p>';
+	if ( $replacement ) {
+		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-replacements&request_id=' . $replacement ) ) . '">درخواست تعویض دستگاه #' . $replacement . '</a></p>';
+	} elseif ( is_array( $upgrade ) && ! empty( $upgrade['course_id'] ) ) {
 		$p = mm_academy_platforms();
 		echo '<p><strong>نوع سفارش:</strong> خرید فعال‌سازی اضافه</p><p><strong>دوره:</strong> ' . esc_html( get_the_title( (int) $upgrade['course_id'] ) ) . '</p>';
 		echo '<p><strong>سیستم‌عامل:</strong> ' . esc_html( $p[$upgrade['platform']] ?? $upgrade['platform'] ) . '</p>';
@@ -143,13 +178,37 @@ function mm_academy_order_admin_box( $object ): void {
 			$p = $item->get_meta( '_mm_purchase', true );
 			if ( ! is_array( $p ) || empty( $p['course_id'] ) ) { continue; }
 			$course_found = true;
-			echo '<p><strong>دوره:</strong> ' . esc_html( get_the_title( (int) $p['course_id'] ) ) . '</p><p><strong>' . ( ( $p['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه:' : 'سرفصل‌ها:' ) . '</strong></p><ul>';
+			echo '<p><strong>دوره</strong> ' . esc_html( get_the_title( (int) $p['course_id'] ) ) . '</p><p><strong>' . ( ( $p['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌ها' ) . '</strong></p><ul>';
 			foreach ( (array) ( $p['sections'] ?? array() ) as $section ) { echo '<li>' . esc_html( $section['title'] ?? '' ) . '</li>'; }
 			echo '</ul>';
+			mm_academy_order_license_status( $order, $p );
 		}
 		if ( ! $course_found ) { echo '<p>این سفارش خرید آموزشی ندارد.</p>'; }
 	}
 	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ) . '">مشاهدهٔ وضعیت لایسنس‌ها</a></p></div>';
+}
+
+function mm_academy_order_license_status( WC_Order $order, array $purchase ): void {
+	global $wpdb;
+	if ( ! mm_academy_order_payment_confirmed( $order ) ) { return; }
+	$scopes = ( 'bundle' === ( $purchase['delivery_mode'] ?? '' ) && 3 === (int) ( $purchase['version'] ?? 0 ) )
+		? array_column( $purchase['sections'] ?? array(), 'spot_course_id' )
+		: array( '' );
+	$rows = $wpdb->get_results( $wpdb->prepare(
+		"SELECT id,license_scope,state FROM {$wpdb->prefix}mm_licenses WHERE user_id=%d AND course_id=%d",
+		$order->get_customer_id(), $purchase['course_id']
+	), ARRAY_A );
+	$licenses = array_column( (array) $rows, null, 'license_scope' );
+	echo '<ul>';
+	foreach ( $scopes as $scope ) {
+		$row = $licenses[ $scope ] ?? null;
+		if ( $row ) {
+			echo '<li><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access&license_id=' . (int) $row['id'] ) ) . '">' . esc_html( 'وضعیت لایسنس · ' . mm_academy_event_state( $row['state'] ) ) . '</a></li>';
+		} else {
+			echo '<li>رکورد لایسنس پیدا نشد. از کادر عملیات سفارش «تطبیق مجدد سفارش آکادمی» را انتخاب کنید.</li>';
+		}
+	}
+	echo '</ul>';
 }
 add_action( 'add_meta_boxes', static function () {
 	add_meta_box( 'mm_academy_order_access', 'لایسنس و محتوای آموزشی', 'mm_academy_order_admin_box', 'shop_order', 'side', 'default' );
@@ -162,6 +221,7 @@ add_action( 'add_meta_boxes_woocommerce_page_wc-orders', static function () {
 /** Label academy purchases in BOTH HPOS and legacy order lists without removing existing columns. */
 function mm_academy_admin_order_kind( $order ): void {
     if ( ! $order instanceof WC_Order ) { echo '—'; return; }
+    if ( $order->get_meta( '_mm_replacement_request', true ) ) { echo '<strong>تعویض دستگاه</strong>'; return; }
     $upgrade = $order->get_meta( '_mm_activation_upgrade', true );
     if ( is_array( $upgrade ) && ! empty( $upgrade['course_id'] ) ) {
         $names = mm_academy_platforms();

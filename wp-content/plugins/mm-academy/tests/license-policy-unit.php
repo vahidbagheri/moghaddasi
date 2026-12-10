@@ -24,6 +24,7 @@ function mm_academy_owned_sections($uid,$cid,$scope=null){return ($uid===7&&$cid
 function get_the_title($id){return 'آموزش آزمایشی';}
 function current_time($name,$utc=false){return '2026-12-08 10:00:00';}
 function wc_get_order($id){return $GLOBALS['mm_test_orders'][$id] ?? null;}
+function mm_academy_order_payment_confirmed( $order ): bool { return $order && $order->is_paid(); }
 function mm_academy_access_queue(...$a){$GLOBALS['mm_test_queued']++;}
 class WP_Error {private $code;private $message;public function __construct($code,$message){$this->code=$code;$this->message=$message;}public function get_error_code(){return $this->code;}public function get_error_message(){return $this->message;}}
 function is_wp_error($v){return $v instanceof WP_Error;}

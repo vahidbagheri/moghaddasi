@@ -190,11 +190,12 @@ function mm_academy_settings_page(): void {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
 	$settings = mm_academy_settings();
 	$gateways = WC()->payment_gateways()->payment_gateways();
+	unset( $gateways['cod'] );
 	?>
 	<div class="wrap mm-admin-wrap" dir="rtl"><h1>تنظیمات آکادمی</h1>
 	<?php if ( isset( $_GET['saved'] ) ) : ?><div class="notice notice-success"><p>تنظیمات ذخیره شد.</p></div><?php endif; ?>
 	<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post"><input type="hidden" name="action" value="mm_academy_settings"><?php wp_nonce_field( 'mm_academy_settings' ); ?>
-	<h2>درگاه مجاز برای هر واحد پرداخت</h2><p>فقط درگاهی را انتخاب کنید که واقعاً همان ارز را دریافت و تأیید می‌کند. انتخاب نکردن درگاه، پرداخت پولی آن ارز را غیرفعال می‌کند.</p>
+	<h2>درگاه مجاز برای هر واحد پرداخت</h2><p>درگاهی را انتخاب کنید که همان ارز را دریافت و تأیید می‌کند. پرداخت در محل برای سفارش آموزشی در دسترس نیست. انتخاب نکردن درگاه، پرداخت پولی آن ارز را غیرفعال می‌کند.</p>
 	<table class="form-table"><tbody><?php foreach ( array( 'IRR'=>'پرداخت ریالی','USD'=>'پرداخت دلاری' ) as $currency => $label ) : ?><tr><th scope="row"><?php echo esc_html( $label ); ?></th><td><?php foreach ( $gateways as $gateway ) : ?><label class="mm-admin-gateway"><input type="checkbox" name="mm_settings[gateways_<?php echo strtolower( $currency ); ?>][]" value="<?php echo esc_attr( $gateway->id ); ?>" <?php checked( in_array( $gateway->id, (array) ( $settings[ 'gateways_' . strtolower( $currency ) ] ?? array() ), true ) ); ?>> <?php echo esc_html( $gateway->get_method_title() ); ?> <code><?php echo esc_html( $gateway->id ); ?></code></label><?php endforeach; ?></td></tr><?php endforeach; ?></tbody></table>
 	<?php do_action( 'mm_academy_settings_fields', $settings ); ?>
 	<?php submit_button( 'ذخیره تنظیمات' ); ?></form></div>
@@ -206,7 +207,7 @@ add_action( 'admin_post_mm_academy_settings', static function () {
 	check_admin_referer( 'mm_academy_settings' );
 	$posted = isset( $_POST['mm_settings'] ) && is_array( $_POST['mm_settings'] ) ? wp_unslash( $_POST['mm_settings'] ) : array();
 	$settings = mm_academy_settings();
-	$known = array_keys( WC()->payment_gateways()->payment_gateways() );
+	$known = array_diff( array_keys( WC()->payment_gateways()->payment_gateways() ), array( 'cod' ) );
 	foreach ( array( 'irr','usd' ) as $currency ) {
 		$key = 'gateways_' . $currency;
 		$values = is_array( $posted[ $key ] ?? null ) ? array_map( 'sanitize_key', $posted[ $key ] ) : array();

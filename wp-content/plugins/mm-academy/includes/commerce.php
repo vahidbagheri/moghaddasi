@@ -40,11 +40,18 @@ function mm_academy_cart_has_course(): bool {
 
 function mm_academy_order_has_course( $order ): bool {
 	if ( ! $order instanceof WC_Order ) { return false; }
+	if ( $order->get_meta( '_mm_replacement_request', true ) ) { return true; }
 	if ( is_array( $order->get_meta( '_mm_activation_upgrade', true ) ) && $order->get_meta( '_mm_activation_upgrade', true ) ) { return true; }
 	foreach ( $order->get_items() as $item ) {
 		if ( is_array( $item->get_meta( '_mm_purchase', true ) ) && $item->get_meta( '_mm_purchase', true ) ) { return true; }
 	}
 	return false;
+}
+
+/** COD enters processing before money is collected. Old delivered COD orders remain valid. */
+function mm_academy_order_payment_confirmed( $order ): bool {
+	if ( ! $order || ! $order->is_paid() ) { return false; }
+	return $order->get_payment_method() !== 'cod' || (float) $order->get_total() === 0.0 || $order->has_status( 'completed' );
 }
 
 /** Order constructors ask for the store currency; avoid recursive resolution. */
@@ -437,12 +444,13 @@ add_filter( 'woocommerce_available_payment_gateways', static function ( $gateway
 	$currency = $order ? $order->get_currency() : mm_academy_currency();
 	$settings = mm_academy_settings();
 	$allowed = $settings[ 'gateways_' . strtolower( $currency ) ] ?? array();
+	unset( $gateways['cod'] );
 	return array_intersect_key( $gateways, array_flip( is_array( $allowed ) ? $allowed : array() ) );
 }, 100 );
 
 function mm_academy_notify_paid_order( $order_id ): void {
 	$order = wc_get_order( $order_id );
-	if ( $order && $order->is_paid() && mm_academy_order_has_course( $order ) ) { do_action( 'mm_academy_paid_order', (int) $order_id ); }
+	if ( mm_academy_order_payment_confirmed( $order ) && mm_academy_order_has_course( $order ) ) { do_action( 'mm_academy_paid_order', (int) $order_id ); }
 }
 add_action( 'woocommerce_payment_complete', 'mm_academy_notify_paid_order', 40 );
 add_action( 'woocommerce_order_status_processing', 'mm_academy_notify_paid_order', 40 );

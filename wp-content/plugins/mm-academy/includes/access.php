@@ -38,6 +38,7 @@ function mm_academy_access_install() {
         applied_hash varchar(64) NOT NULL DEFAULT '',
         last_error varchar(255) NOT NULL DEFAULT '',
         attempts int unsigned NOT NULL DEFAULT 0,
+        retry_after bigint unsigned NOT NULL DEFAULT 0,
         lock_until bigint unsigned NOT NULL DEFAULT 0,
         lock_token varchar(64) NOT NULL DEFAULT '',
         updated_at datetime NOT NULL,
@@ -169,6 +170,13 @@ function mm_academy_access_queue( $user_id, $course_id, $delay = 0, string $scop
     }
 }
 
+function mm_academy_recover_spot_write( int $user_id, int $course_id, string $scope ): void {
+    global $wpdb;
+    $state = $wpdb->get_var( $wpdb->prepare( "SELECT state FROM {$wpdb->prefix}mm_licenses WHERE user_id=%d AND course_id=%d AND license_scope=%s", $user_id, $course_id, $scope ) );
+    if ( in_array( $state, array( 'creating', 'syncing' ), true ) ) { mm_academy_sync_license( $user_id, $course_id, $scope ); }
+}
+add_action( 'mm_academy_recover_spot_write', 'mm_academy_recover_spot_write', 10, 3 );
+
 /** Replayed gateway notifications cannot recreate or alter a recorded purchase. */
 function mm_academy_reconcile_order( $order_id ) {
     $order = wc_get_order( $order_id );
@@ -192,7 +200,9 @@ function mm_academy_reconcile_order( $order_id ) {
             if ( ! $independent ) { $manifest = wp_json_encode( $limits ); }
         }
         $line_refunded = abs( (float) $order->get_qty_refunded_for_item( $item_id ) ) >= (float) $item->get_quantity();
-        $eligible = $order->is_paid() && ! $fully_refunded && ! $line_refunded;
+        $payment_confirmed = mm_academy_order_payment_confirmed( $order );
+        if ( $order->is_paid() && ! $payment_confirmed && ! $fully_refunded && ! $line_refunded ) { continue; }
+        $eligible = $payment_confirmed && ! $fully_refunded && ! $line_refunded;
         if ( ! $user_id ) { $order->add_order_note( 'فعال‌سازی دوره نیازمند انتساب سفارش به حساب کاربری است.' ); continue; }
         // An older pending shared-key purchase and a newer independent-key purchase
         // must never both grant overlapping rights. Such paid overlaps need staff review.
@@ -251,18 +261,40 @@ function mm_academy_spot_request( $remote_id, $body ) {
         'headers' => array( 'Content-Type' => 'application/json', '$API' => $key, '$LEVEL' => '-1' ),
         'body' => wp_json_encode( $body ), 'data_format' => 'body', 'limit_response_size' => 65536,
     ) );
-    if ( is_wp_error( $response ) ) { return new WP_Error( 'uncertain', 'پاسخ اتصال دریافت نشد؛ قبل از ایجاد مجدد، پنل اسپات‌پلیر بررسی شود.' ); }
-    $status = wp_remote_retrieve_response_code( $response );
+    if ( is_wp_error( $response ) ) {
+        return new WP_Error( $remote_id ? 'temporary' : 'uncertain', $remote_id ? 'ارتباط با اسپات‌پلیر قطع شد. ویرایش همان لایسنس قابل تلاش مجدد است.' : 'پاسخ صدور دریافت نشد. ابتدا نتیجه را در پنل اسپات‌پلیر تطبیق دهید.' );
+    }
+    $status = (int) wp_remote_retrieve_response_code( $response );
     $data = json_decode( wp_remote_retrieve_body( $response ), true );
-    if ( $status >= 500 || ! is_array( $data ) ) { return new WP_Error( 'uncertain', 'نتیجه درخواست مشخص نیست؛ بررسی پنل لازم است.' ); }
-    if ( $status < 200 || $status >= 300 || ! empty( $data['ex'] ) ) { return new WP_Error( 'rejected', 'درخواست توسط اسپات‌پلیر پذیرفته نشد. تنظیمات و پنل را بررسی کنید.' ); }
+    if ( $status === 429 || $status >= 500 || $status < 200 || ( $status < 400 && ! is_array( $data ) ) ) {
+        return new WP_Error( $remote_id ? 'temporary' : 'uncertain', 'پاسخ سرویس قطعی نیست. نتیجه را در پنل اسپات‌پلیر بررسی کنید.', $status );
+    }
+    if ( $status >= 300 || ! empty( $data['ex'] ) ) {
+        $vendor_message = $data['ex']['msg'] ?? '';
+        if ( is_string( $vendor_message ) && preg_match( '/(?:موجودی|اعتبار).{0,80}(?:کافی نیست|ناکافی|کمبود|کسری|کافی.{0,30}ندار)|(?:کمبود|ناکافی).{0,80}(?:موجودی|اعتبار)|insufficient[ _-]+(?:credit|balance|funds)/iu', $vendor_message ) ) {
+            return new WP_Error( 'credit', 'پاسخ اسپات‌پلیر نشانهٔ کمبود اعتبار است. موجودی پنل مدرس را بررسی کنید.', $status );
+        }
+        return new WP_Error( 'rejected', 'اسپات‌پلیر درخواست را رد کرد. کلید اتصال، نگاشت دوره و لایسنس را در پنل بررسی کنید.', $status );
+    }
     if ( ! $remote_id && ( empty( $data['_id'] ) || empty( $data['key'] ) ) ) { return new WP_Error( 'uncertain', 'پاسخ صدور کامل نیست؛ تطبیق لایسنس لازم است.' ); }
-    if ( ! $remote_id && ( ! preg_match( '/^[a-f0-9]{24}$/iD', (string) $data['_id'] ) || ! is_string( $data['key'] ) || strlen( $data['key'] ) > 10000 ) ) { return new WP_Error( 'uncertain', 'ساختار پاسخ صدور نیازمند بررسی است.' ); }
+    if ( ! $remote_id && ( ! is_string( $data['_id'] ) || ! preg_match( '/^[a-f0-9]{24}$/iD', $data['_id'] ) || ! is_string( $data['key'] ) || strlen( $data['key'] ) > 10000 ) ) { return new WP_Error( 'uncertain', 'ساختار پاسخ صدور نیازمند بررسی است.' ); }
     return $data;
+}
+
+function mm_academy_store_license_fields( array $data, array $where ) {
+    global $wpdb;
+    $contains_key = isset( $data['license_key'] ) && method_exists( $wpdb, 'suppress_errors' );
+    $previous = $contains_key ? $wpdb->suppress_errors( true ) : false;
+    try {
+        return $wpdb->update( $wpdb->prefix . 'mm_licenses', $data, $where );
+    } finally {
+        if ( $contains_key ) { $wpdb->suppress_errors( $previous ); }
+    }
 }
 
 function mm_academy_sync_license( $user_id, $course_id, string $scope = '' ) {
     if ( get_option( 'mm_academy_access_schema' ) !== '4' || get_option( 'mm_academy_activation_schema' ) !== '3' || ( $scope !== '' && ! preg_match( '/^[a-f0-9]{24}$/D', $scope ) ) ) { return; }
+    if ( function_exists( 'mm_academy_operations_ready' ) && ! mm_academy_operations_ready() ) { return; }
     global $wpdb;
     $table = $wpdb->prefix . 'mm_licenses';
     $token = wp_generate_uuid4(); $now = time();
@@ -272,32 +304,59 @@ function mm_academy_sync_license( $user_id, $course_id, string $scope = '' ) {
         return;
     }
     $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE user_id=%d AND course_id=%d AND license_scope=%s", $user_id, $course_id, $scope ), ARRAY_A );
-    $set = static function ( $data ) use ( $wpdb, $table, $row, $token ) {
+    if ( ! $row || $row['lock_token'] !== $token ) { return; }
+    $set = static function ( $data ) use ( $row, $token ): bool {
         $data['updated_at'] = current_time( 'mysql', true );
-        $wpdb->update( $table, $data, array( 'id' => $row['id'], 'lock_token' => $token ) );
+        return 1 === mm_academy_store_license_fields( $data, array( 'id' => $row['id'], 'lock_token' => $token ) );
+    };
+    $audit = static function ( string $code, string $before, string $after, int $http = 0 ) use ( $row ) {
+        if ( function_exists( 'mm_academy_event' ) ) { mm_academy_event( $code, (int) $row['id'], $before, $after, 0, 0, $http ); }
+    };
+    $fail = static function ( string $code, string $state, string $message, int $http = 0, string $from = '' ) use ( $row, $set, $audit ) {
+        $set( array( 'state' => $state, 'last_error' => $message, 'retry_after' => 0 ) );
+        $audit( $code, $from ?: $row['state'], $state, $http );
+        if ( ( $row['state'] !== $state || $row['last_error'] !== $message ) && function_exists( 'mm_academy_license_operation_notice' ) ) {
+            mm_academy_license_operation_notice( (int) $row['id'], $message );
+        }
     };
     try {
-        if ( in_array( $row['state'], array( 'creating', 'needs_review' ), true ) ) {
-            $set( array( 'state' => 'needs_review', 'last_error' => 'صدور قبلی نتیجه قطعی ندارد؛ لایسنس موجود را پیوند دهید یا عدم صدور را در پنل تأیید کنید.' ) ); return;
+        if ( 'creating' === $row['state'] ) {
+            $fail( 'uncertain', 'needs_review', 'صدور قبلی نتیجه قطعی ندارد. در پنل بررسی کنید و لایسنس موجود یا عدم صدور را تأیید کنید.' );
+            return;
         }
+        if ( 'needs_review' === $row['state'] && ! $row['remote_id'] ) { return; }
         $rights = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND state='active' AND license_scope=%s ORDER BY section_id,id", $user_id, $course_id, $scope ), ARRAY_A );
+        if ( ! is_array( $rights ) || ! empty( $wpdb->last_error ) ) { return; }
         if ( ! $rights ) {
             if ( $row['state'] === 'revoked' ) { return; }
-            $set( array( 'state' => $row['remote_id'] ? 'revocation_required' : 'inactive', 'last_error' => $row['remote_id'] ? 'تمام حقوق لغو شده‌اند؛ لایسنس در پنل اسپات‌پلیر لغو شود. زمان اثر تابع تنظیم آفلاین است.' : '' ) ); return;
+            $next = $row['remote_id'] ? 'revocation_required' : 'inactive';
+            $set( array( 'state' => $next, 'last_error' => $row['remote_id'] ? 'تمام حقوق لغو شده‌اند؛ لایسنس در پنل اسپات‌پلیر لغو شود. زمان اثر تابع تنظیم آفلاین است.' : '' ) );
+            if ( $next !== $row['state'] ) { $audit( 'revoke_access', $row['state'], $next ); }
+            return;
+        }
+        if ( in_array( $row['state'], array( 'needs_review', 'sync_rejected' ), true )
+            || ( 'error' === $row['state'] && ( (int) $row['attempts'] >= 5 || (int) ( $row['retry_after'] ?? 0 ) > time() ) )
+        ) { return; }
+        if ( 'syncing' === $row['state'] && (int) $row['attempts'] >= 5 ) {
+            $fail( 'uncertain', 'error', 'همگام‌سازی در آخرین تلاش ناتمام ماند. رکورد را در پنل بررسی کنید.' );
+            $pending = function_exists( 'mm_academy_replacement_pending' ) ? mm_academy_replacement_pending( $row ) : null;
+            if ( $pending ) { mm_academy_replacement_sync_failed( $pending ); }
+            return;
         }
         if ( in_array( $row['state'], array( 'revocation_required', 'revoked' ), true ) ) {
             $set( array( 'state' => 'needs_review', 'last_error' => 'پس از لغو کامل، فعال‌سازی مجدد باید با پنل تطبیق داده شود.' ) ); return;
         }
         if ( $scope !== '' || ! empty( $rights[0]['bundle_manifest'] ) ) {
             $other = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND state='active' AND license_scope " . ( $scope !== '' ? "= ''" : "<> ''" ) . " LIMIT 1", $user_id, $course_id ) );
-            if ( $other ) { $set( array( 'state' => 'needs_review', 'last_error' => 'تداخل خریدهای مشترک و مستقل؛ تطبیق دستی لازم است.' ) ); return; }
+            if ( ! empty( $wpdb->last_error ) ) { return; }
+            if ( $other ) { $fail( 'configuration', 'needs_review', 'تداخل خریدهای مشترک و مستقل. تطبیق دستی لازم است.' ); return; }
         }
         $delivery = mm_academy_delivery_from_rights( $rights );
         if ( is_wp_error( $delivery ) ) {
-            $set( array( 'state' => $row['remote_id'] ? 'needs_review' : 'needs_configuration', 'last_error' => $delivery->get_error_message() ) ); return;
+            $fail( 'configuration', $row['remote_id'] ? 'needs_review' : 'needs_configuration', $delivery->get_error_message() ); return;
         }
         if ( ! mm_academy_delivery_matches_license( $row, $delivery ) ) {
-            $set( array( 'state' => 'needs_review', 'last_error' => 'ترکیب دوره‌های اسپات‌پلیر با لایسنس قبلی مطابقت ندارد.' ) ); return;
+            $fail( 'configuration', 'needs_review', 'ترکیب دوره‌های اسپات‌پلیر با لایسنس قبلی مطابقت ندارد.' ); return;
         }
         $spot = $delivery['courses'][0];
         $indices = $delivery['limits'][$spot];
@@ -305,17 +364,55 @@ function mm_academy_sync_license( $user_id, $course_id, string $scope = '' ) {
         if ( empty( $row['policy_snapshot'] ) ) {
             $snapshot = mm_academy_device_policy( (int) $course_id );
             $saved = wp_json_encode( $snapshot );
-            $set( array( 'policy_snapshot' => $saved ) );
+            if ( ! $set( array( 'policy_snapshot' => $saved ) ) ) { return; }
             $row['policy_snapshot'] = $saved;
         }
-        $device = mm_academy_device_quota( (int) $user_id, (int) $course_id, $row );
-        $hash = $delivery['bundle'] ? hash( 'sha256', wp_json_encode( array( 'bundle' => $delivery['limits'], 'device' => $device ) ) ) : mm_academy_license_applied_hash( $spot, $indices, $device );
-        if ( $hash === $row['applied_hash'] && $row['remote_id'] ) { $set( array( 'state' => 'active', 'last_error' => '' ) ); return; }
+        $base_device = mm_academy_device_quota( (int) $user_id, (int) $course_id, $row );
+        $replacement = function_exists( 'mm_academy_replacement_pending' ) ? mm_academy_replacement_pending( $row ) : null;
+        if ( ! empty( $wpdb->last_error ) ) { return; }
+        $device = $base_device;
+        $previous_device = $base_device;
+        $content_only = false;
+        if ( function_exists( 'mm_academy_replacement_credits' ) && $row['remote_id'] ) {
+            $previous = mm_academy_replacement_credits( $row );
+            if ( ! $previous['valid'] ) { return; }
+            $previous_device = mm_academy_replacement_cumulative( $base_device, $previous['counts'] );
+            if ( $replacement && ( 'sync_error' === $replacement['state'] || ! mm_academy_replacement_payment_valid( $replacement ) || ! mm_academy_replacement_purchase( $row ) ) ) {
+                mm_academy_replacement_sync_failed( $replacement );
+                // Preserve capacity while a confirmed device operation needs reconciliation.
+                $saved_quota = json_decode( $replacement['quota_before'], true );
+                if ( ! is_array( $saved_quota ) || array_keys( $saved_quota ) !== array_keys( $base_device ) ) { return; }
+                $replacement = null;
+                $content_only = true;
+            }
+            $credits = $replacement ? mm_academy_replacement_credits( $row, true ) : $previous;
+            if ( ! $credits['valid'] ) { return; }
+            $device = $content_only ? $saved_quota : mm_academy_replacement_cumulative( $base_device, $credits['counts'] );
+            if ( max( $device ) > 99 ) {
+                if ( $replacement ) { mm_academy_replacement_sync_failed( $replacement ); }
+                $fail( 'configuration', 'needs_review', 'ظرفیت تجمعی از سقف API گذشته است. سهمیه‌ها در پنل بررسی شوند.' );
+                return;
+            }
+        }
+        $hash_for = static fn( array $quota ): string => $delivery['bundle']
+            ? hash( 'sha256', wp_json_encode( array( 'bundle' => $delivery['limits'], 'device' => $quota ) ) )
+            : mm_academy_license_applied_hash( $spot, $indices, $quota );
+        $hash = $hash_for( $device );
+        if ( $hash === $row['applied_hash'] && $row['remote_id'] ) {
+            $set( array( 'state' => 'active', 'last_error' => '', 'attempts' => 0, 'retry_after' => 0 ) );
+            if ( $replacement ) { mm_academy_replacement_finish( $replacement, $device ); }
+            return;
+        }
         $settings = (array) get_option( 'mm_academy_settings', array() );
         if ( ! ( defined( 'MM_SPOTPLAYER_API_KEY' ) ? MM_SPOTPLAYER_API_KEY : ( $settings['spot_api_key'] ?? '' ) ) ) {
-            $set( array( 'state' => 'needs_configuration', 'last_error' => 'کلید API اسپات‌پلیر در تنظیمات ثبت نشده است.' ) ); return;
+            $fail( 'configuration', 'needs_configuration', 'کلید API اسپات‌پلیر در تنظیمات ثبت نشده است.' );
+            if ( $replacement ) { mm_academy_replacement_sync_failed( $replacement ); }
+            return;
         }
-        $body = array( 'data' => array( 'limit' => $delivery['limits'] ), 'device' => $device );
+        $body = $content_only ? array() : array( 'device' => $device );
+        if ( ! $replacement || $hash_for( $previous_device ) !== $row['applied_hash'] ) {
+            $body['data'] = array( 'limit' => $delivery['limits'] );
+        }
         if ( ! $row['remote_id'] ) {
             $user = get_userdata( $user_id );
             if ( ! $user ) { $set( array( 'state' => 'needs_review', 'last_error' => 'حساب مالک لایسنس در دسترس نیست.' ) ); return; }
@@ -327,23 +424,43 @@ function mm_academy_sync_license( $user_id, $course_id, string $scope = '' ) {
                 'watermark' => array( 'texts' => array( array( 'text' => $user->user_email ) ) ),
             );
         }
-        $set( array( 'state' => $row['remote_id'] ? 'syncing' : 'creating', 'attempts' => (int) $row['attempts'] + 1 ) );
+        $operation = $row['remote_id'] ? 'syncing' : 'creating';
+        $attempt = (int) $row['attempts'] + 1;
+        if ( ! $set( array( 'state' => $operation, 'attempts' => $attempt, 'retry_after' => 0 ) ) ) { return; }
+        $audit( $row['remote_id'] ? 'update' : 'create', $row['state'], $operation );
+        $recovery_args = array( (int) $user_id, (int) $course_id, $scope );
+        if ( function_exists( 'as_schedule_single_action' ) ) {
+            as_schedule_single_action( time() + 150, 'mm_academy_recover_spot_write', $recovery_args, 'mm-academy', true );
+        } elseif ( ! wp_next_scheduled( 'mm_academy_recover_spot_write', $recovery_args ) ) {
+            wp_schedule_single_event( time() + 150, 'mm_academy_recover_spot_write', $recovery_args );
+        }
         $result = mm_academy_spot_request( $row['remote_id'], $body );
         if ( is_wp_error( $result ) ) {
-            $state = $row['remote_id'] ? 'error' : 'needs_review';
-            $set( array( 'state' => $state, 'last_error' => $result->get_error_message() ) );
-            if ( $row['remote_id'] && (int) $row['attempts'] < 5 ) { mm_academy_access_queue( $user_id, $course_id, min( 3600, 60 * ( 2 ** (int) $row['attempts'] ) ), $scope ); }
+            $code = $result->get_error_code();
+            $http = method_exists( $result, 'get_error_data' ) ? (int) $result->get_error_data() : 0;
+            if ( $row['remote_id'] && 'temporary' === $code && $attempt < 5 ) {
+                $delay = 60 * ( 2 ** ( $attempt - 1 ) );
+                $set( array( 'state' => 'error', 'last_error' => $result->get_error_message(), 'retry_after' => time() + $delay ) );
+                $audit( $code, $operation, 'error', $http );
+                mm_academy_access_queue( $user_id, $course_id, $delay, $scope );
+            } else {
+                $failure_state = $row['remote_id'] ? ( 'temporary' === $code ? 'error' : 'sync_rejected' ) : 'needs_review';
+                $fail( $code, $failure_state, $result->get_error_message(), $http, $operation );
+                if ( $replacement ) { mm_academy_replacement_sync_failed( $replacement ); }
+            }
             return;
         }
-        $data = array( 'state' => 'active', 'spot_course_id' => $spot, 'applied_hash' => $hash, 'attempts' => 0, 'last_error' => '' );
+        $data = array( 'state' => 'active', 'spot_course_id' => $spot, 'applied_hash' => $hash, 'attempts' => 0, 'last_error' => '', 'retry_after' => 0 );
         if ( $delivery['bundle'] ) { $data['spot_courses'] = wp_json_encode( $delivery['courses'] ); }
         if ( ! $row['remote_id'] ) { $data['remote_id'] = $result['_id']; $data['license_key'] = $result['key']; }
-        $set( $data );
+        if ( ! $set( $data ) ) { mm_academy_access_queue( $user_id, $course_id, 120, $scope ); return; }
+        $audit( $row['remote_id'] ? 'updated' : 'created', $operation, 'active' );
+        if ( $replacement ) { mm_academy_replacement_finish( $replacement, $device ); }
         // Reconcile a payment/refund that arrived while the remote call was running.
         $latest = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND state='active' AND license_scope=%s", $user_id, $course_id, $scope ), ARRAY_A );
         $latest_delivery = mm_academy_delivery_from_rights( $latest );
         $latest_device = mm_academy_device_quota( (int) $user_id, (int) $course_id, $row );
-        if ( ! $latest || is_wp_error( $latest_delivery ) || $latest_delivery !== $delivery || $latest_device !== $device ) { mm_academy_access_queue( $user_id, $course_id, 120, $scope ); }
+        if ( ! $latest || is_wp_error( $latest_delivery ) || $latest_delivery !== $delivery || $latest_device !== $base_device ) { mm_academy_access_queue( $user_id, $course_id, 120, $scope ); }
     } finally {
         $wpdb->update( $table, array( 'lock_until' => 0, 'lock_token' => '' ), array( 'id' => $row['id'], 'lock_token' => $token ) );
     }
@@ -413,6 +530,7 @@ add_filter( 'mm_academy_sanitize_settings', function ( $settings, $posted ) {
 add_filter( 'mm_academy_purchase_ready', function ( $ready, $quote, $customer_id = null ) {
     if ( is_wp_error( $ready ) ) { return $ready; }
     if ( get_option( 'mm_academy_access_schema' ) !== '4' || get_option( 'mm_academy_activation_schema' ) !== '3' ) { return new WP_Error( 'bundle_schema', 'ثبت‌نام مجموعه موقتاً در دسترس نیست؛ ارتقای پایگاه داده تکمیل نشده است.' ); }
+    if ( function_exists( 'mm_academy_operations_ready' ) && ! mm_academy_operations_ready() ) { return new WP_Error( 'operations_schema', 'ثبت‌نام موقتاً در دسترس نیست. ارتقای مدیریت لایسنس در حال انجام است.' ); }
     $settings = (array) get_option( 'mm_academy_settings', array() );
     $key = defined( 'MM_SPOTPLAYER_API_KEY' ) ? MM_SPOTPLAYER_API_KEY : ( $settings['spot_api_key'] ?? '' );
     if ( ! $key ) { return new WP_Error( 'delivery_unavailable', 'ثبت‌نام این آموزش هنوز فعال نشده است. لطفاً بعداً مراجعه کنید.' ); }
@@ -436,7 +554,7 @@ add_filter( 'mm_academy_purchase_ready', function ( $ready, $quote, $customer_id
         if ( ( $quote['delivery_mode'] ?? '' ) === 'bundle' && (int) ( $quote['version'] ?? 0 ) === 3 ) { $scopes = array_merge( $scopes, array_column( $quote['sections'], 'spot_course_id' ) ); }
         foreach ( $scopes as $scope ) {
             $state = $wpdb->get_var( $wpdb->prepare( "SELECT state FROM {$wpdb->prefix}mm_licenses WHERE user_id=%d AND course_id=%d AND license_scope=%s", $user_id, $quote['course_id'], $scope ) );
-            if ( ( ( $quote['delivery_mode'] ?? '' ) === 'bundle' && (int) ( $quote['version'] ?? 0 ) === 3 && $state === 'active' ) || in_array( $state, array( 'needs_review', 'revocation_required', 'revoked', 'creating' ), true ) ) { return new WP_Error( 'delivery_needs_review', 'دسترسی قبلی این آموزش در حال بررسی است. پیش از خرید جدید با پشتیبانی تماس بگیرید.' ); }
+            if ( ( ( $quote['delivery_mode'] ?? '' ) === 'bundle' && (int) ( $quote['version'] ?? 0 ) === 3 && $state === 'active' ) || in_array( $state, array( 'needs_review', 'sync_rejected', 'revocation_required', 'revoked', 'creating' ), true ) ) { return new WP_Error( 'delivery_needs_review', 'دسترسی قبلی این آموزش در حال بررسی است. پیش از خرید جدید با پشتیبانی تماس بگیرید.' ); }
         }
     }
     return $ready;
@@ -451,11 +569,15 @@ function mm_academy_access_admin() {
     if ( get_option( 'mm_academy_access_schema' ) !== '4' ) { echo '<p>ارتقای پایگاه داده تکمیل نشده است.</p>'; return; }
     global $wpdb;
     $page = max( 1, absint( $_GET['paged'] ?? 1 ) );
-    $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_licenses ORDER BY updated_at DESC LIMIT 30 OFFSET %d", ( $page - 1 ) * 30 ), ARRAY_A );
-    echo '<div class="wrap" dir="rtl"><h1>دسترسی آموزش‌ها</h1><p>پس از خطای نامشخص صدور، ابتدا پنل اسپات‌پلیر را بررسی کنید. کلید موجود را پیوند دهید؛ ایجاد دوباره فقط پس از تأیید عدم صدور مجاز است.</p>';
+    $selected = isset( $_GET['license_id'] ) && is_scalar( $_GET['license_id'] ) ? absint( $_GET['license_id'] ) : 0;
+    $rows = $selected
+        ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_licenses WHERE id=%d", $selected ), ARRAY_A )
+        : $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_licenses ORDER BY updated_at DESC LIMIT 30 OFFSET %d", ( $page - 1 ) * 30 ), ARRAY_A );
+    echo '<div class="wrap" dir="rtl"><h1>دسترسی آموزش‌ها</h1><p>پس از خطای نامشخص صدور، ابتدا پنل اسپات‌پلیر را بررسی کنید. اگر کلید صادر شده، همان کلید را پیوند دهید. برای ساخت دوباره، عدم صدور را در پنل تأیید کنید.</p>';
+    echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ) . '">همهٔ لایسنس‌ها</a> · <a href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل مدرس و اعتبار حساب</a></p>';
     foreach ( $rows as $row ) {
         $user = get_userdata( $row['user_id'] );
-        echo '<div class="card" style="max-width:100%"><h2>' . esc_html( get_the_title( $row['course_id'] ) . ( ! empty( $row['license_scope'] ) ? ' / ' . $row['license_scope'] : '' ) ) . ' — ' . esc_html( $user ? $user->display_name : '#' . $row['user_id'] ) . '</h2><p>وضعیت: <b>' . esc_html( $row['state'] ) . '</b></p><p>' . esc_html( $row['last_error'] ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+        echo '<div class="card" style="max-width:100%"><h2>' . esc_html( get_the_title( $row['course_id'] ) . ( ! empty( $row['license_scope'] ) ? ' / ' . $row['license_scope'] : '' ) ) . ' — ' . esc_html( $user ? $user->display_name : '#' . $row['user_id'] ) . '</h2><p>وضعیت <b>' . esc_html( mm_academy_event_state( $row['state'] ) ) . '</b></p><p>' . esc_html( $row['last_error'] ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
         wp_nonce_field( 'mm_access_' . $row['id'] );
         echo '<input type="hidden" name="action" value="mm_academy_access"><input type="hidden" name="license_id" value="' . (int) $row['id'] . '"><button class="button" name="operation" value="retry">همگام‌سازی مجدد</button> ';
         if ( ! $row['remote_id'] ) { echo '<label><input type="checkbox" name="confirmed_absent" value="1"> در پنل بررسی کردم؛ لایسنس قبلی ساخته نشده است.</label> <button class="button" name="operation" value="retry-create">تلاش دوباره برای ایجاد</button>'; }
@@ -477,10 +599,12 @@ function mm_academy_access_admin() {
             echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'; wp_nonce_field( 'mm_access_' . $row['id'] );
             echo '<input type="hidden" name="action" value="mm_academy_access"><input type="hidden" name="license_id" value="' . (int) $row['id'] . '"><label><input type="checkbox" name="confirmed_bundle" value="1"> لغو تمام دوره‌های این مجموعه را تأیید می‌کنم.</label> <button class="button" name="operation" value="revoke-bundle">لغو تمام حقوق مجموعه</button></form>';
         }
-        echo '</details></div>';
+        echo '</details>';
+        mm_academy_event_history( 'license', (int) $row['id'] );
+        echo '</div>';
     }
-    if ( $page > 1 ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page - 1 ) ) . '">قبلی</a> '; }
-    if ( count( $rows ) === 30 ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page + 1 ) ) . '">بعدی</a>'; }
+    if ( ! $selected && $page > 1 ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page - 1 ) ) . '">قبلی</a> '; }
+    if ( ! $selected && count( $rows ) === 30 ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $page + 1 ) ) . '">بعدی</a>'; }
     echo '</div>';
 }
 
@@ -492,16 +616,23 @@ function mm_academy_access_admin_operation( $id, $op, $input ) {
     $claimed = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}mm_licenses SET lock_token=%s,lock_until=%d WHERE id=%d AND lock_until<%d", $token, time() + 90, $id, time() ) );
     if ( ! $claimed ) { return new WP_Error( 'busy', 'عملیات در حال اجراست یا رکورد وجود ندارد. دوباره بررسی کنید.' ); }
     $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_licenses WHERE id=%d", $id ), ARRAY_A );
-    $where = array( 'id' => $id, 'lock_token' => $token ); $error = null;
+    $where = array( 'id' => $id, 'lock_token' => $token ); $error = null; $remote_lock = '';
     try {
         if ( $op === 'retry' ) {
             if ( in_array( $row['state'], array( 'creating', 'needs_review' ), true ) && ( empty( $row['remote_id'] ) || empty( $input['confirmed_review'] ) ) ) { throw new RuntimeException( 'ابتدا نتیجه صدور یا وضعیت لایسنس را در پنل تطبیق دهید.' ); }
-            if ( ! in_array( $row['state'], array( 'revocation_required', 'revoked' ), true ) ) { $wpdb->update( $wpdb->prefix . 'mm_licenses', array( 'state' => 'pending', 'attempts' => 0 ), $where ); }
-        } elseif ( $op === 'retry-create' && empty( $row['remote_id'] ) && ! empty( $input['confirmed_absent'] ) ) {
-            $wpdb->update( $wpdb->prefix . 'mm_licenses', array( 'state' => 'pending', 'attempts' => 0 ), $where );
+            if ( ! in_array( $row['state'], array( 'revocation_required', 'revoked' ), true ) && false === $wpdb->update( $wpdb->prefix . 'mm_licenses', array( 'state' => 'pending', 'attempts' => 0 ), $where ) ) { throw new RuntimeException( 'تلاش مجدد در پایگاه‌داده ثبت نشد.' ); }
+        } elseif ( $op === 'retry-create' && empty( $row['remote_id'] ) && ! empty( $input['confirmed_absent'] ) && in_array( $row['state'], array( 'creating', 'needs_review' ), true ) ) {
+            if ( 1 !== $wpdb->update( $wpdb->prefix . 'mm_licenses', array( 'state' => 'pending', 'attempts' => 0 ), $where ) ) { throw new RuntimeException( 'تأیید تلاش مجدد در پایگاه‌داده ثبت نشد.' ); }
         } elseif ( $op === 'link' && ! empty( $input['confirmed_owner'] ) ) {
-            $remote = sanitize_text_field( $input['remote_id'] ?? '' ); $key = sanitize_text_field( $input['remote_key'] ?? '' );
+            $remote = strtolower( sanitize_text_field( $input['remote_id'] ?? '' ) ); $key = sanitize_text_field( $input['remote_key'] ?? '' );
             if ( ! preg_match( '/^[a-f0-9]{24}$/iD', $remote ) || strlen( $key ) < 30 || strlen( $key ) > 10000 ) { throw new RuntimeException( 'شناسه یا کلید معتبر نیست.' ); }
+            if ( $row['remote_id'] && $remote !== strtolower( $row['remote_id'] ) && function_exists( 'mm_academy_replacement_credits' ) ) {
+                $credits = mm_academy_replacement_credits( $row, true );
+                if ( ! $credits['valid'] || $credits['refs'] ) { throw new RuntimeException( 'این لایسنس سابقهٔ تعویض دارد. شناسهٔ همین لایسنس را حفظ کنید.' ); }
+            }
+            $lock_name = 'mm-link-' . substr( hash( 'sha256', $wpdb->prefix . ':' . $remote ), 0, 48 );
+            if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s,0)', $lock_name ) ) ) { throw new RuntimeException( 'این شناسه هم‌اکنون در حال تطبیق است.' ); }
+            $remote_lock = $lock_name;
             if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}mm_licenses WHERE remote_id=%s AND id<>%d LIMIT 1", $remote, $id ) ) ) { throw new RuntimeException( 'این لایسنس قبلاً به یک رکورد دیگر متصل شده است.' ); }
             $rights = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND state='active' AND license_scope=%s", $row['user_id'], $row['course_id'], (string) ( $row['license_scope'] ?? '' ) ), ARRAY_A );
             $delivery = mm_academy_delivery_from_rights( $rights );
@@ -509,7 +640,7 @@ function mm_academy_access_admin_operation( $id, $op, $input ) {
             $data = array( 'remote_id' => $remote, 'license_key' => $key, 'spot_course_id' => $delivery['courses'][0], 'applied_hash' => '', 'state' => 'pending', 'attempts' => 0 );
             if ( $delivery['bundle'] ) { $data['spot_courses'] = wp_json_encode( $delivery['courses'] ); }
             elseif ( array_key_exists( 'spot_courses', $row ) ) { $data['spot_courses'] = null; }
-            $wpdb->update( $wpdb->prefix . 'mm_licenses', $data, $where );
+            if ( false === mm_academy_store_license_fields( $data, $where ) ) { throw new RuntimeException( 'پیوند لایسنس ذخیره نشد.' ); }
         } elseif ( $op === 'revoke-right' ) {
             $right = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_entitlements WHERE id=%d AND user_id=%d AND course_id=%d AND license_scope=%s", absint( $input['right_id'] ?? 0 ), $row['user_id'], $row['course_id'], (string) ( $row['license_scope'] ?? '' ) ), ARRAY_A );
             if ( ! $right || ! empty( $right['bundle_manifest'] ) ) { throw new RuntimeException( 'لغو تکی پارت‌های مجموعه مجاز نیست.' ); }
@@ -522,11 +653,13 @@ function mm_academy_access_admin_operation( $id, $op, $input ) {
     } catch ( RuntimeException $exception ) {
         $error = new WP_Error( 'invalid_operation', $exception->getMessage() );
     } finally {
+        if ( $remote_lock ) { $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $remote_lock ) ); }
         $wpdb->update( $wpdb->prefix . 'mm_licenses', array( 'lock_until' => 0, 'lock_token' => '' ), $where );
     }
     if ( $error ) { return $error; }
     if ( $op !== 'confirm-revoked' ) { mm_academy_access_queue( $row['user_id'], $row['course_id'], 0, (string) ( $row['license_scope'] ?? '' ) ); }
-    update_option( 'mm_academy_last_access_audit', array( 'admin' => get_current_user_id(), 'license' => $id, 'operation' => $op, 'time' => gmdate( 'c' ) ), false );
+    $latest = $wpdb->get_var( $wpdb->prepare( "SELECT state FROM {$wpdb->prefix}mm_licenses WHERE id=%d", $id ) );
+    mm_academy_event( $op, (int) $id, $row['state'], (string) $latest, 0, get_current_user_id() );
     return true;
 }
 add_action( 'admin_post_mm_academy_access', function () {

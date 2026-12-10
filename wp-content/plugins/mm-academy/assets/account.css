@@ -122,3 +122,27 @@ body.woocommerce-account .woocommerce-orders-table__cell-mm_license{font-size:12
   .mm-status{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.mm-license-card *{scroll-behavior:auto!important}}
+.mm-replacement-account .mm-replacement-card {
+  margin-block: 14px;
+  padding: clamp(14px, 3vw, 22px);
+  min-width: 0;
+  background: #fffdfa;
+  border: 1px solid #dfe6dd;
+  border-radius: 14px;
+}
+
+.mm-replacement-card h3,
+.mm-replacement-card h4 { margin-block: 0 8px; }
+.mm-replacement-card summary { cursor: pointer; min-height: 44px; padding-block: 8px; }
+.mm-replacement-key { display: block; overflow-wrap: anywhere; }
+.mm-replacement-form { display: grid; gap: 12px; margin-block-start: 14px; }
+.mm-replacement-form label { display: grid; gap: 4px; }
+.mm-replacement-form :is(select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #bdccc2;
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+.mm-replacement-form .button { min-height: 44px; justify-self: start; }
