@@ -36,41 +36,133 @@ function mm_academy_advisor_catalog() {
         $product = wc_get_product( $id );
         if ( ! $product || get_post_field( 'post_password', $id ) !== '' || ! in_array( $product->get_catalog_visibility(), array( 'visible', 'catalog' ), true ) ) { continue; }
         $sections = array();
-        foreach ( mm_academy_sections( $id ) as $section ) {
-            if ( empty( $section['enabled'] ) || ! empty( $section['archived'] ) ) { continue; }
-            $sections[] = array( 'id' => $section['id'], 'title' => $section['title'], 'description' => wp_html_excerpt( wp_strip_all_tags( $section['description'] ?? '' ), 400 ), 'keywords' => wp_html_excerpt( is_array( $section['keywords'] ?? '' ) ? implode( ' ', $section['keywords'] ) : (string) ( $section['keywords'] ?? '' ), 200 ), 'level' => $section['level'] ?? '', 'minutes' => absint( $section['minutes'] ?? 0 ) );
+        foreach ( mm_academy_available_sections( $id ) as $section ) {
+            $title = sanitize_text_field( $section['title'] ?? '' );
+            if ( $title === '' || isset( $sections[ $section['id'] ] ) ) { continue; }
+            $keywords = $section['keywords'] ?? '';
+            $sections[ $section['id'] ] = array(
+                'id' => $section['id'], 'title' => $title,
+                'description' => wp_html_excerpt( sanitize_textarea_field( $section['description'] ?? '' ), 400 ),
+                'keywords' => wp_html_excerpt( is_array( $keywords ) ? implode( ' ', array_filter( $keywords, 'is_string' ) ) : sanitize_text_field( $keywords ), 200 ),
+                'level' => $section['level'] ?? '', 'minutes' => absint( $section['minutes'] ?? 0 ),
+            );
         }
         $approved_summary = get_post_meta( $id, '_mm_academy_summary', true );
         $summary = is_string( $approved_summary ) && trim( $approved_summary ) !== '' ? $approved_summary : ( $product->get_short_description() ?: $product->get_description() );
-        $catalog[ $id ] = array( 'course_id' => (int) $id, 'title' => $product->get_name(), 'summary' => wp_html_excerpt( wp_strip_all_tags( $summary ), 700 ), 'sections' => $sections );
+        $catalog[ $id ] = array( 'course_id' => (int) $id, 'title' => $product->get_name(), 'summary' => wp_html_excerpt( wp_strip_all_tags( $summary ), 700 ), 'sections' => array_values( $sections ) );
     }
     return $catalog;
 }
 
 function mm_academy_advisor_normalize( $text ) {
-    $text = str_replace( array( 'ي', 'ك', 'ۀ', '‌' ), array( 'ی', 'ک', 'ه', ' ' ), (string) $text );
-    return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text ) : strtolower( $text );
+    $text = strtr( html_entity_decode( (string) $text, ENT_QUOTES, 'UTF-8' ), array(
+        'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک', 'ۀ' => 'ه', 'ة' => 'ه', 'أ' => 'ا', 'إ' => 'ا',
+        '‌' => ' ', '‍' => ' ', 'ـ' => '', '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9', '٠' => '0', '١' => '1', '٢' => '2',
+        '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+    ) );
+    $text = preg_replace( '/[\x{064B}-\x{065F}\x{0670}]/u', '', $text ) ?? '';
+    return trim( preg_replace( '/[^\p{L}\p{N}]+/u', ' ', strtolower( $text ) ) ?? '' );
+}
+
+function mm_academy_advisor_words( $normalized ) {
+    static $aliases = array(
+        'فلسفی' => 'فلسفه', 'معنای' => 'معنا', 'معنی' => 'معنا', 'پوچی' => 'معنا',
+        'هدفمندی' => 'معنا', 'فقدان' => 'سوگ', 'عزاداری' => 'سوگ', 'سوگواری' => 'سوگ',
+        'داغداری' => 'سوگ', 'داغ' => 'سوگ', 'غم' => 'سوگ', 'استرس' => 'اضطراب',
+        'تصمیمگیری' => 'تصمیم', 'تصمیمات' => 'تصمیم', 'انتخاب' => 'تصمیم', 'انتخابهای' => 'تصمیم',
+        'روابط' => 'رابطه', 'دینی' => 'دین', 'اخلاقی' => 'اخلاق', 'اگزیستانسیالیسم' => 'اگزیستانسیال',
+        'رواندرمانی' => 'درمانی', 'روانشناسی' => 'شناسی', 'احساسات' => 'احساس',
+    );
+    $words = array_filter( explode( ' ', $normalized ), static fn( $word ) => strlen( $word ) > 2 && ! preg_match( '/^[0-9]+$/D', $word ) );
+    return array_values( array_map( static fn( $word ) => $aliases[ $word ] ?? $word, $words ) );
+}
+
+function mm_academy_advisor_query( $message ) {
+    $text = mm_academy_advisor_normalize( $message );
+    $stop = array_fill_keys( array(
+        'من', 'می', 'میخوام', 'خواهم', 'خوام', 'برای', 'دوره', 'دورهها', 'آموزش', 'آموزشی', 'آموزشها', 'سلام', 'یک', 'یه', 'چه', 'چطور', 'چگونه',
+        'را', 'رو', 'به', 'از', 'با', 'که', 'و', 'در', 'این', 'است', 'دارم', 'داری', 'باشد', 'باشم', 'بهم', 'پیشنهاد', 'یاد', 'یادگیری',
+        'بگیرم', 'کن', 'کنم', 'کنید', 'بده', 'دنبال', 'موضوع', 'مورد', 'درباره', 'کدام', 'کدوم', 'بین', 'خود', 'خودم', 'بیشتر', 'کمتر', 'هدف',
+        'سرفصل', 'سرفصلها', 'ها', 'های', 'هایی', 'تر', 'ترین', 'تره', 'چی', 'چیه', 'همان', 'همون', 'همین', 'کدامشان', 'کدوماش', 'اینا', 'اینها',
+        'مقدمات', 'مقدماتی', 'مبتدی', 'تازه', 'تازهکار', 'شروع', 'سطح', 'پیشرفته', 'عمیق', 'متوسط', 'ساده', 'کوتاه', 'کوتاهتر', 'کوتاهتره',
+        'کوتاهترین', 'دقیقه', 'ساعت', 'وقت', 'زمان', 'فرصت', 'حداکثر', 'محدودیت', 'محدود', 'بدون', 'گزینه', 'گزینهها', 'میشه', 'شه', 'کم',
+    ), true );
+    $broad = array_fill_keys( array( 'زندگی', 'تجربه', 'احساس', 'فهم', 'شناخت', 'آشنایی', 'آگاهانه', 'کار', 'فکر', 'دیدگاه', 'گیری' ), true );
+    $words = mm_academy_advisor_words( $text );
+    $terms = array();
+    $phrases = array();
+    foreach ( $words as $index => $word ) {
+        if ( isset( $stop[ $word ] ) ) { continue; }
+        $terms[ $word ] = isset( $broad[ $word ] ) ? 0.2 : 1;
+        $next = $words[ $index + 1 ] ?? '';
+        if ( $next && ! isset( $stop[ $next ] ) && ( ! isset( $broad[ $word ] ) || ! isset( $broad[ $next ] ) ) ) {
+            $phrases[ $word . ' ' . $next ] = true;
+        }
+    }
+
+    $level = '';
+    foreach ( array( 'beginner' => 'مقدماتی|مبتدی|مقدمات|تازه کار|تازهکار', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته' ) as $key => $pattern ) {
+        if ( preg_match( '/(?:^| )(?:' . $pattern . ')(?: |$)/u', $text ) ) { $level = $key; break; }
+    }
+    $minutes = 0;
+    if ( preg_match( '/(?:^| )([1-9][0-9]{0,2})\s*(دقیقه|ساعت)(?: |$)/u', $text, $duration ) ) {
+        $minutes = (int) $duration[1] * ( $duration[2] === 'ساعت' ? 60 : 1 );
+    }
+    $short = (bool) preg_match( '/(?:^| )(?:کوتاه(?:تره?|ترین)?|وقت کم|زمان کم|فرصت کم)(?: |$)/u', $text );
+    $continuation = (bool) preg_match( '/(?:^| )(?:همان|همون|همین|کدامشان|کدوماش|از بین|کدام یک|این گزینه|این دوره|این موضوع|اینها|اینا)(?: |$)/u', $text );
+    return array( 'terms' => array_slice( $terms, 0, 40, true ), 'phrases' => array_keys( array_slice( $phrases, 0, 35, true ) ), 'level' => $level,
+        'minutes' => $minutes, 'short' => $short, 'continuation' => $continuation );
+}
+
+/** Match complete Persian words and phrases, giving titles more weight than descriptions or keywords. */
+function mm_academy_advisor_score( $query, $fields ) {
+    $matched = array();
+    $phrase_score = 0;
+    foreach ( $fields as $field ) {
+        list( $text, $weight ) = $field;
+        if ( $text === '' ) { continue; }
+        $words = mm_academy_advisor_words( mm_academy_advisor_normalize( $text ) );
+        foreach ( array_intersect_key( $query['terms'], array_fill_keys( $words, true ) ) as $term => $strength ) {
+            $matched[ $term ] = max( $matched[ $term ] ?? 0, $weight * $strength );
+        }
+        $phrase_text = ' ' . implode( ' ', $words ) . ' ';
+        foreach ( $query['phrases'] as $phrase ) {
+            if ( str_contains( $phrase_text, ' ' . $phrase . ' ' ) ) { $phrase_score = max( $phrase_score, $weight * 0.65 ); }
+        }
+    }
+    return array_sum( $matched ) + $phrase_score;
+}
+
+function mm_academy_advisor_matches( $query, $catalog ) {
+    if ( ! in_array( 1, $query['terms'], true ) ) { return array(); }
+    $matches = array();
+    foreach ( $catalog as $id => $course ) {
+        $course_score = mm_academy_advisor_score( $query, array(
+            array( $course['title'] ?? '', 10 ), array( $course['summary'] ?? '', 4 ),
+            array( $course['description'] ?? '', 4 ), array( $course['keywords'] ?? '', 3 ),
+        ) );
+        $sections = array();
+        $best_section = 0;
+        foreach ( $course['sections'] ?? array() as $section ) {
+            $direct = mm_academy_advisor_score( $query, array( array( $section['title'], 8 ), array( $section['description'] ?? '', 4 ) ) );
+            $score = max( $direct, mm_academy_advisor_score( $query, array( array( $section['keywords'] ?? '', 4 ) ) ) );
+            $best_section = max( $best_section, $score );
+            $sections[] = array( 'section' => $section, 'direct' => $direct, 'score' => $score );
+        }
+        $score = $course_score + 0.75 * $best_section;
+        if ( $score >= 3 ) { $matches[ $id ] = array( 'score' => $score, 'sections' => $sections ); }
+    }
+    uasort( $matches, static fn( $a, $b ) => $b['score'] <=> $a['score'] );
+    return $matches;
 }
 
 function mm_academy_advisor_rank( $message, $catalog ) {
-    $query = mm_academy_advisor_normalize( $message );
-    $synonyms = array( 'داغ' => 'سوگ فقدان', 'غم' => 'سوگ', 'استرس' => 'اضطراب', 'انتخاب' => 'تصمیم اختیار', 'پوچی' => 'معنا زندگی', 'رابطه' => 'روابط تنهایی', 'فلسفی' => 'فلسفه' );
-    foreach ( $synonyms as $word => $extra ) { if ( strpos( $query, $word ) !== false ) { $query .= ' ' . $extra; } }
-    $stop = array( 'من','می','میخوام','خواهم','برای','دوره','آموزش','سلام','یک','یه','چه','چطور','را','رو','به','از','با','که','و','در','این','است','دارم','بهم','پیشنهاد','یاد','بگیرم','کن','بده' );
-    $words = array_unique( array_filter( preg_split( '/[^\p{L}\p{N}]+/u', $query ), function ( $w ) use ( $stop ) { return strlen( $w ) > 2 && ! in_array( $w, $stop, true ); } ) );
-    $scored = array();
-    foreach ( $catalog as $id => $course ) {
-        $text = mm_academy_advisor_normalize( wp_json_encode( $course, JSON_UNESCAPED_UNICODE ) ); $score = 0;
-        foreach ( $words as $word ) { if ( strpos( $text, $word ) !== false ) { $score++; } }
-        if ( $score > 0 ) { $scored[ $id ] = $score; }
-    }
-    arsort( $scored );
-    return array_keys( $scored );
+    return array_keys( mm_academy_advisor_matches( mm_academy_advisor_query( $message ), $catalog ) );
 }
 
 /** Bound provider input even when a merchant has hundreds of long sections. */
-function mm_academy_advisor_context( $message, $catalog ) {
-    $ranked = mm_academy_advisor_rank( $message, $catalog );
+function mm_academy_advisor_context( $message, $catalog, $ranked ) {
     $ids = array_slice( array_values( array_unique( array_merge( $ranked, array_keys( $catalog ) ) ) ), 0, 8 );
     $context = array();
     foreach ( $ids as $id ) {
@@ -99,7 +191,6 @@ function mm_academy_advisor_model( $message, $history, $catalog ) {
     $key = defined( 'MM_ADVISOR_API_KEY' ) ? MM_ADVISOR_API_KEY : ( $settings['advisor_api_key'] ?? '' );
     if ( empty( $settings['advisor_enabled'] ) || ! $key || empty( $settings['advisor_model'] ) ) { return new WP_Error( 'disabled', 'راهنمای کاتالوگ فعال است.' ); }
     if ( ! mm_academy_advisor_allow( 'model-global', 86400, max( 1, (int) ( $settings['advisor_daily_limit'] ?? 200 ) ) ) ) { return new WP_Error( 'budget', 'سقف گفت‌وگوی روزانه تکمیل شده است.' ); }
-    $catalog = mm_academy_advisor_context( $message, $catalog );
     $schema = array( 'type' => 'object', 'additionalProperties' => false, 'required' => array( 'answer', 'question', 'recommendations' ), 'properties' => array(
         'answer' => array( 'type' => 'string' ), 'question' => array( 'type' => 'string' ),
         'recommendations' => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'additionalProperties' => false, 'required' => array( 'course_id', 'section_ids', 'reason' ), 'properties' => array( 'course_id' => array( 'type' => 'integer' ), 'section_ids' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ), 'reason' => array( 'type' => 'string' ) ) ) ),
@@ -118,21 +209,30 @@ function mm_academy_advisor_model( $message, $history, $catalog ) {
     $body = json_decode( wp_remote_retrieve_body( $response ), true );
     if ( ! empty( $body['choices'][0]['message']['refusal'] ) || ( $body['choices'][0]['finish_reason'] ?? '' ) !== 'stop' ) { return new WP_Error( 'incomplete', 'پاسخ کامل دریافت نشد.' ); }
     $data = json_decode( $body['choices'][0]['message']['content'] ?? '', true );
-    if ( ! is_array( $data ) || ! is_string( $data['answer'] ?? null ) || ! is_array( $data['recommendations'] ?? null ) ) { return new WP_Error( 'invalid', 'پاسخ قابل تأیید نیست.' ); }
+    if ( ! is_array( $data ) || ! is_string( $data['answer'] ?? null ) || ! is_string( $data['question'] ?? null ) || ! is_array( $data['recommendations'] ?? null ) ) { return new WP_Error( 'invalid', 'پاسخ قابل تأیید نیست.' ); }
     return $data;
+}
+
+function mm_academy_advisor_valid_recommendation( $recommendation, $catalog ) {
+    if ( ! is_array( $recommendation ) ) { return false; }
+    $id = $recommendation['course_id'] ?? 0;
+    $sections = $recommendation['section_ids'] ?? array();
+    return is_int( $id ) && $id > 0 && isset( $catalog[ $id ] )
+        && is_array( $sections ) && $sections === array_filter( $sections, 'is_string' )
+        && ! array_diff( $sections, array_column( $catalog[ $id ]['sections'], 'id' ) );
 }
 
 /** Every card and destination is reconstructed from live, public catalogue data. */
 function mm_academy_advisor_cards( $recommendations, $catalog ) {
     $cards = array(); $seen = array(); $currency = mm_academy_currency(); $user = get_current_user_id();
     foreach ( array_slice( $recommendations, 0, 3 ) as $recommendation ) {
-        if ( ! is_array( $recommendation ) ) { continue; }
-        $id = absint( $recommendation['course_id'] ?? 0 );
-        if ( ! isset( $catalog[ $id ] ) || isset( $seen[ $id ] ) ) { continue; }
-        $seen[ $id ] = true; $course = $catalog[ $id ];
+        if ( ! mm_academy_advisor_valid_recommendation( $recommendation, $catalog ) ) { continue; }
+        $id = $recommendation['course_id'];
+        if ( isset( $seen[ $id ] ) ) { continue; }
+        $course = $catalog[ $id ];
         $available = array_column( $course['sections'], 'id' );
-        $requested = array_values( array_unique( array_filter( (array) ( $recommendation['section_ids'] ?? array() ), 'is_string' ) ) );
-        if ( array_diff( $requested, $available ) ) { continue; }
+        $requested = $recommendation['section_ids'] ?? array();
+        $seen[ $id ] = true;
         $selected = array_values( array_intersect( $available, $requested ) );
         if ( ! $selected ) { $selected = $available; }
         $owned = mm_academy_owned_sections( $user, $id );
@@ -147,58 +247,225 @@ function mm_academy_advisor_cards( $recommendations, $catalog ) {
             if ( ! is_wp_error( $full_quote ) ) { $quote = $full_quote; $url = get_permalink( $id ); }
         }
         $price = is_array( $quote ) && isset( $quote['total'] ) ? wp_strip_all_tags( mm_academy_money( $quote['total'], $currency ) ) : '';
-        $cards[] = array( 'course_id' => $id, 'title' => $course['title'], 'url' => $url, 'price' => html_entity_decode( $price, ENT_QUOTES, 'UTF-8' ), 'currency' => $currency, 'reason' => wp_html_excerpt( sanitize_text_field( $recommendation['reason'] ?? '' ), 300 ), 'owned' => (bool) $all_owned, 'section_count' => count( $remaining ) );
+        $details = array();
+        foreach ( $course['sections'] as $section ) {
+            if ( ! in_array( $section['id'], $selected, true ) || count( $details ) >= 3 ) { continue; }
+            $details[] = array( 'id' => $section['id'], 'title' => $section['title'], 'minutes' => $section['minutes'] );
+        }
+        $cards[] = array(
+            'course_id' => $id, 'title' => $course['title'], 'url' => $url,
+            'price' => html_entity_decode( $price, ENT_QUOTES, 'UTF-8' ), 'currency' => $currency,
+            'reason' => wp_html_excerpt( sanitize_text_field( $recommendation['reason'] ?? '' ), 300 ),
+            'owned' => (bool) $all_owned, 'section_count' => count( $remaining ), 'sections' => $details,
+            'image' => get_the_post_thumbnail_url( $id, 'woocommerce_thumbnail' ) ?: '',
+        );
     }
     return $cards;
 }
 
+/** Older clients send alternating user and guide messages. Only user messages establish a topic locally. */
+function mm_academy_advisor_topic( $query, $history ) {
+    if ( ! $query['continuation'] && ( in_array( 1, $query['terms'], true ) || ! ( $query['level'] || $query['minutes'] || $query['short'] ) ) ) {
+        return $query;
+    }
+    foreach ( array_reverse( array_chunk( $history, 2 ) ) as $turn ) {
+        $previous = mm_academy_advisor_query( $turn[0] );
+        if ( in_array( 1, $previous['terms'], true ) && ! $previous['continuation'] ) {
+            $query['terms'] = $previous['terms'];
+            $query['phrases'] = $previous['phrases'];
+            break;
+        }
+    }
+    return $query;
+}
+
+function mm_academy_advisor_local( $query, $matches ) {
+    $recommendations = array();
+    $best = $matches ? reset( $matches )['score'] : 0;
+    $filter = $query['level'] || $query['minutes'] || $query['short'];
+    foreach ( $matches as $id => $match ) {
+        if ( count( $recommendations ) === 3 || $match['score'] < max( 3, $best * 0.4 ) ) { break; }
+
+        $section_matches = $match['sections'];
+        $least = $section_matches ? min( array_column( $section_matches, 'score' ) ) : 0;
+        $relevant = array_filter( $section_matches, static fn( $row ) => $row['direct'] >= 4 || $row['score'] >= max( 4, $least + 2 ) );
+        $sections = $relevant ?: $section_matches;
+        if ( $filter ) {
+            $sections = array_filter( $sections, static function ( $row ) use ( $query ) {
+                $section = $row['section'];
+                return ( ! $query['level'] || $query['level'] === $section['level'] )
+                    && ( ! $query['short'] || $section['minutes'] > 0 )
+                    && ( ! $query['minutes'] || ( $section['minutes'] > 0 && $section['minutes'] <= $query['minutes'] ) );
+            } );
+            if ( ! $sections && $query['minutes'] ) { continue; }
+        } elseif ( ! $relevant && count( $sections ) > 1 ) {
+            $sections = array();
+        }
+        if ( $query['short'] || $query['minutes'] ) {
+            usort( $sections, static fn( $a, $b ) => $a['section']['minutes'] <=> $b['section']['minutes'] ?: $b['score'] <=> $a['score'] );
+        } else {
+            usort( $sections, static fn( $a, $b ) => $b['score'] <=> $a['score'] );
+        }
+        $selected = array_column( array_slice( $sections, 0, $filter ? 1 : 2 ), 'section' );
+        $reason = $selected
+            ? 'می‌توانید با «' . $selected[0]['title'] . '» شروع کنید.'
+            : 'موضوع این آموزش به پرسش شما نزدیک است. شرح دوره و سرفصل‌ها را ببینید.';
+        if ( ! $selected && $filter ) {
+            $reason = 'موضوع آموزش مرتبط است. برای انتخاب بر اساس زمان یا سطح، مشخصات سرفصل‌ها را بررسی کنید.';
+        }
+        $recommendations[] = array( 'course_id' => $id, 'section_ids' => array_column( $selected, 'id' ), 'reason' => $reason );
+    }
+    if ( $recommendations ) {
+        return array( 'answer' => 'این آموزش‌ها را بر اساس موضوع پرسش شما پیدا کردم.', 'question' => '', 'recommendations' => $recommendations );
+    }
+    if ( $matches && $query['minutes'] ) {
+        return array( 'answer' => 'سرفصل مرتبطی با مدت‌زمان ثبت‌شده در این بازه پیدا نکردم.', 'question' => 'مایلید همین موضوع را بدون محدودیت زمان بررسی کنیم؟', 'recommendations' => array() );
+    }
+    return array( 'answer' => 'هنوز آموزش مشخصی مطابق این پرسش پیدا نکردم.', 'question' => 'می‌توانید موضوعی مشخص‌تر بنویسید یا یکی از آموزش‌های زیر را بررسی کنید.', 'recommendations' => array() );
+}
+
+function mm_academy_advisor_followups( $catalog, $query, $matches, $cards ) {
+    if ( ! $cards && $matches && $query['minutes'] ) {
+        return array( array( 'label' => 'بدون محدودیت زمان', 'prompt' => 'برای همین موضوع، بدون محدودیت زمان سرفصل پیشنهاد کنید.' ) );
+    }
+    if ( ! $cards ) {
+        return array_values( array_map( static fn( $course ) => array(
+            'label' => $course['title'], 'prompt' => 'برای شروع درباره «' . $course['title'] . '» چه آموزشی پیشنهاد می‌کنید؟',
+        ), array_slice( $catalog, 0, 3 ) ) );
+    }
+    $levels = array();
+    $durations = array();
+    foreach ( $cards as $card ) {
+        foreach ( $catalog[ $card['course_id'] ]['sections'] as $section ) {
+            $levels[] = $section['level'];
+            $durations[] = $section['minutes'];
+        }
+    }
+    $followups = array();
+    if ( $query['level'] !== 'beginner' && in_array( 'beginner', $levels, true ) ) {
+        $followups[] = array( 'label' => 'سرفصل مقدماتی', 'prompt' => 'برای همین موضوع، سرفصل مقدماتی پیشنهاد کنید.' );
+    }
+    if ( ! $query['short'] && ! $query['minutes'] && $durations && max( $durations ) > 0 ) {
+        $followups[] = array( 'label' => 'سرفصل کوتاه‌تر', 'prompt' => 'کوتاه‌ترین سرفصل برای همین موضوع کدام است؟' );
+    }
+    return $followups;
+}
+
 function mm_academy_advisor_ajax() {
-    check_ajax_referer( 'mm_academy_advisor', 'nonce' );
     nocache_headers();
-    $message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
-    if ( trim( $message ) === '' || strlen( $message ) > 6000 || ( function_exists( 'mb_strlen' ) && mb_strlen( $message ) > 1200 ) ) { wp_send_json_error( array( 'message' => 'لطفاً پرسش خود را در حداکثر ۱۲۰۰ نویسه بنویسید.' ), 400 ); }
+    if ( ! is_string( $_POST['nonce'] ?? null ) || ! check_ajax_referer( 'mm_academy_advisor', 'nonce', false ) ) {
+        wp_send_json_error( array( 'message' => 'اعتبار فرم پایان یافته است. صفحه را تازه کنید و دوباره تلاش کنید.' ), 403 );
+    }
+    $message = is_string( $_POST['message'] ?? null ) && strlen( $_POST['message'] ) <= 12000 ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
+    if ( trim( $message ) === '' || ! preg_match( '/^.{1,1200}$/usD', $message ) ) { wp_send_json_error( array( 'message' => 'لطفاً پرسش خود را در حداکثر ۱۲۰۰ نویسه بنویسید.' ), 400 ); }
     $ip = filter_var( $_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP ) ?: 'unknown';
     if ( ! mm_academy_advisor_allow( 'ip:' . $ip, 60, 8 ) || ! mm_academy_advisor_allow( 'ip:' . $ip, 3600, 50 ) ) { wp_send_json_error( array( 'message' => 'کمی صبر کنید و دوباره پیام بفرستید.' ), 429 ); }
     $catalog = mm_academy_advisor_catalog();
-    $ranked = mm_academy_advisor_rank( $message, $catalog );
-    // Bound context by actual catalogue size. No private order or licence data is sent.
-    $candidate_ids = array_slice( array_values( array_unique( array_merge( $ranked, array_keys( $catalog ) ) ) ), 0, 24 );
-    $candidates = array_intersect_key( $catalog, array_flip( $candidate_ids ) );
-    $history_json = is_string( $_POST['history'] ?? null ) ? wp_unslash( $_POST['history'] ) : '[]';
-    $raw_history = strlen( $history_json ) <= 12000 ? json_decode( $history_json, true ) : array(); $history = array();
-    foreach ( array_slice( is_array( $raw_history ) ? $raw_history : array(), -4 ) as $line ) { if ( is_string( $line ) ) { $history[] = wp_html_excerpt( sanitize_textarea_field( $line ), 500 ); } }
-    $consent = ( $_POST['consent'] ?? '' ) === '1';
-    $data = $consent && $catalog ? mm_academy_advisor_model( $message, $history, $candidates ) : new WP_Error( 'local', '' );
-    $mode = 'conversation';
-    if ( is_wp_error( $data ) ) {
-        $mode = 'catalogue'; $recommendations = array();
-        foreach ( array_slice( $ranked, 0, 3 ) as $id ) { $recommendations[] = array( 'course_id' => $id, 'section_ids' => array(), 'reason' => 'موضوع این آموزش با واژه‌ها و هدفی که مطرح کردید ارتباط دارد. سرفصل‌ها و توضیحات را پیش از انتخاب بررسی کنید.' ); }
-        $data = array( 'answer' => $recommendations ? 'این آموزش‌ها با موضوعی که مطرح کردید مرتبط‌اند:' : 'هنوز آموزش مشخصی مطابق این توضیح پیدا نکردم.', 'question' => $recommendations ? '' : 'بیشتر به کدام موضوع علاقه دارید: معنای زندگی، فلسفه، تصمیم‌گیری، روابط یا سوگ؟', 'recommendations' => $recommendations );
+    $history_json = is_string( $_POST['history'] ?? null ) && strlen( $_POST['history'] ) <= 24000 ? wp_unslash( $_POST['history'] ) : '[]';
+    $raw_history = json_decode( $history_json, true );
+    $history = array();
+    foreach ( array_chunk( array_slice( is_array( $raw_history ) ? $raw_history : array(), -4 ), 2 ) as $turn ) {
+        if ( ! is_string( $turn[0] ) || ! is_string( $turn[1] ?? null ) ) { continue; }
+        $history[] = wp_html_excerpt( sanitize_textarea_field( $turn[0] ), 500 );
+        $history[] = wp_html_excerpt( sanitize_textarea_field( $turn[1] ), 500 );
     }
-    $cards = mm_academy_advisor_cards( $data['recommendations'], $catalog );
+    $query = mm_academy_advisor_topic( mm_academy_advisor_query( $message ), $history );
+    $matches = mm_academy_advisor_matches( $query, $catalog );
+    $consent = ( $_POST['consent'] ?? '' ) === '1';
+    $mode = 'catalogue';
+    $data = null;
+    if ( $consent && $catalog ) {
+        // The provider receives only a bounded public catalogue, without price or ownership data.
+        $context = mm_academy_advisor_context( $message, $catalog, array_keys( $matches ) );
+        $model = mm_academy_advisor_model( $message, $history, $context );
+        if ( ! is_wp_error( $model ) ) {
+            $valid = array_filter( $model['recommendations'], static fn( $row ) => mm_academy_advisor_valid_recommendation( $row, $context ) );
+            if ( $model['recommendations'] === $valid && count( $valid ) <= 3 ) {
+                $cards = mm_academy_advisor_cards( $valid, $catalog );
+                $mode = 'conversation';
+                $data = $model;
+            }
+        }
+    }
+    if ( $data === null ) {
+        $data = $catalog ? mm_academy_advisor_local( $query, $matches ) : array(
+            'answer' => 'در حال حاضر آموزشی در فهرست راهنما در دسترس نیست.',
+            'question' => '', 'recommendations' => array(),
+        );
+        $cards = mm_academy_advisor_cards( $data['recommendations'], $catalog );
+    }
     $answer = wp_html_excerpt( sanitize_textarea_field( $data['answer'] ), 1400 );
     $question = wp_html_excerpt( sanitize_text_field( $data['question'] ?? '' ), 300 );
-    // An invalid model ID must not be accompanied by an apparent valid recommendation.
-    if ( ! $cards && ! empty( $data['recommendations'] ) ) { $answer = 'پیشنهاد قابل تأییدی در فهرست فعلی پیدا نشد.'; $question = 'هدف آموزشی خود را کمی دقیق‌تر توضیح می‌دهید؟'; }
-    wp_send_json_success( array( 'answer' => $answer, 'question' => $question, 'cards' => $cards, 'mode' => $mode ) );
+    $followups = mm_academy_advisor_followups( $catalog, $query, $matches, $cards );
+    wp_send_json_success( array( 'answer' => $answer, 'question' => $question, 'cards' => $cards, 'mode' => $mode, 'followups' => $followups ) );
 }
 add_action( 'wp_ajax_mm_academy_advisor', 'mm_academy_advisor_ajax' );
 add_action( 'wp_ajax_nopriv_mm_academy_advisor', 'mm_academy_advisor_ajax' );
 
+function mm_academy_advisor_enqueue_assets() {
+    wp_enqueue_script( 'mm-academy-advisor', MM_ACADEMY_URL . 'assets/advisor.js', array(), (string) filemtime( MM_ACADEMY_DIR . 'assets/advisor.js' ), true );
+    wp_enqueue_style( 'mm-academy-advisor', MM_ACADEMY_URL . 'assets/advisor.css', array(), (string) filemtime( MM_ACADEMY_DIR . 'assets/advisor.css' ) );
+}
+
+add_action( 'wp_enqueue_scripts', static function () {
+    $post = get_queried_object();
+    if ( ( is_front_page() && get_stylesheet() === 'voiceweb-child' ) || ( is_singular() && $post instanceof WP_Post && has_shortcode( $post->post_content, 'mm_academy_advisor' ) ) ) {
+        mm_academy_advisor_enqueue_assets();
+    }
+} );
+
 add_shortcode( 'mm_academy_advisor', function () {
-    wp_enqueue_script( 'mm-academy-advisor', MM_ACADEMY_URL . 'assets/advisor.js', array(), MM_ACADEMY_VERSION, true );
-    wp_enqueue_style( 'mm-academy-advisor', MM_ACADEMY_URL . 'assets/advisor.css', array(), MM_ACADEMY_VERSION );
+    mm_academy_advisor_enqueue_assets();
     $settings = mm_academy_settings();
     $live = ! empty( $settings['advisor_enabled'] ) && ! empty( $settings['advisor_model'] ) && ( defined( 'MM_ADVISOR_API_KEY' ) ? MM_ADVISOR_API_KEY : ! empty( $settings['advisor_api_key'] ) );
+    $uid = wp_unique_id( 'mm-advisor-' );
+    $shop = wc_get_page_permalink( 'shop' );
     ob_start(); ?>
-    <section class="mm-advisor" data-mm-advisor data-endpoint="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'mm_academy_advisor' ) ); ?>" dir="rtl">
-        <div class="mm-advisor__intro"><span class="mm-advisor__eyebrow">از پرسش شما شروع می‌کنیم</span><h2>چه چیزی می‌خواهید یاد بگیرید؟</h2><p>هدف یا موضوعی را که در ذهن دارید بنویسید تا آموزش‌های مرتبط را پیدا کنیم.</p></div>
-        <div class="mm-advisor__suggestions"><button type="button" data-mm-prompt="می‌خواهم درباره معنای زندگی بیشتر یاد بگیرم">معنای زندگی</button><button type="button" data-mm-prompt="برای آشنایی با فلسفه از کجا شروع کنم؟">شروع فلسفه</button><button type="button" data-mm-prompt="دنبال آموزشی برای فهم تجربه سوگ هستم">فهم تجربه سوگ</button></div>
-        <div class="mm-advisor__messages" aria-live="polite" aria-relevant="additions"></div>
-        <form class="mm-advisor__form"><label>پرسش شما<textarea name="message" maxlength="1200" rows="3" required placeholder="مثلاً: می‌خواهم تصمیم‌های آگاهانه‌تری بگیرم. از کدام آموزش شروع کنم؟"></textarea></label>
-        <?php if ( $live ) : ?><label class="mm-advisor__consent"><input type="checkbox" name="consent" value="1"> برای گفت‌وگوی هوشمند، ارسال متن پرسشم به سرویس پردازش زبان را می‌پذیرم. بدون این انتخاب، جست‌وجوی موضوعی انجام می‌شود.</label><?php endif; ?>
-        <div class="mm-advisor__actions"><span>راهنمای انتخاب آموزش؛ بدون تشخیص یا توصیه درمانی</span><button type="submit">پیدا کردن مسیر من <span aria-hidden="true">←</span></button></div>
-        <p class="mm-advisor__status" role="status"></p></form>
+    <section class="mm-advisor" data-mm-advisor data-endpoint="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'mm_academy_advisor' ) ); ?>" data-catalog="<?php echo esc_url( $shop ); ?>" dir="rtl" aria-labelledby="<?php echo esc_attr( $uid ); ?>-title">
+        <div class="mm-advisor__header">
+            <div class="mm-advisor__intro">
+                <p class="mm-advisor__signature"><span class="mm-advisor__mark" aria-hidden="true"></span> راهنمای انتخاب آموزش</p>
+                <h2 id="<?php echo esc_attr( $uid ); ?>-title">از کجا شروع کنم؟</h2>
+                <p class="mm-advisor__lead">از موضوعی که ذهن‌تان را درگیر کرده بگویید. آموزش‌ها و سرفصل‌های مرتبط را پیشنهاد می‌کنیم تا نقطهٔ شروع‌تان را پیدا کنید.</p>
+            </div>
+            <div class="mm-advisor__visual" aria-hidden="true">
+                <img src="<?php echo esc_url( MM_ACADEMY_URL . 'assets/advisor-forest.jpg' ); ?>" alt="" width="800" height="1200" loading="lazy" decoding="async">
+                <span class="mm-advisor__compass"><span class="mm-advisor__mark"></span></span>
+            </div>
+        </div>
+        <div class="mm-advisor__body">
+            <div class="mm-advisor__workspace">
+                <span id="<?php echo esc_attr( $uid ); ?>-topics">با یک موضوع شروع کنید</span>
+                <button class="mm-advisor__reset" type="button" data-mm-reset hidden><span aria-hidden="true">↻</span> گفت‌وگوی تازه</button>
+            </div>
+            <div class="mm-advisor__suggestions" role="group" aria-labelledby="<?php echo esc_attr( $uid ); ?>-topics">
+                <button type="button" data-mm-prompt="می‌خواهم دربارهٔ معنای زندگی بیشتر یاد بگیرم"><span aria-hidden="true">✧</span> معنای زندگی</button>
+                <button type="button" data-mm-prompt="برای آشنایی با فلسفه از کجا شروع کنم؟"><span aria-hidden="true">◈</span> شروع فلسفه</button>
+                <button type="button" data-mm-prompt="دنبال آموزشی برای فهم تجربهٔ سوگ هستم"><span aria-hidden="true">◌</span> فهم تجربهٔ سوگ</button>
+                <button type="button" data-mm-prompt="برای آشنایی با نگاه اگزیستانسیال چه آموزشی پیشنهاد می‌کنید؟"><span aria-hidden="true">◇</span> نگاه اگزیستانسیال</button>
+            </div>
+            <div class="mm-advisor__messages" data-mm-messages aria-label="گفت‌وگو"></div>
+            <div class="mm-advisor__pending" data-mm-pending hidden aria-hidden="true"><span></span><span></span><span></span> در حال بررسی آموزش‌ها</div>
+            <form class="mm-advisor__form" method="post">
+                <div class="mm-advisor__composer">
+                    <label class="mm-advisor__label" for="<?php echo esc_attr( $uid ); ?>-message">پرسش شما</label>
+                    <textarea id="<?php echo esc_attr( $uid ); ?>-message" name="message" maxlength="1200" rows="2" required placeholder="مثلاً برای آشنایی با فلسفه از کدام دوره شروع کنم؟"></textarea>
+                    <div class="mm-advisor__actions">
+                        <span class="mm-advisor__count" data-mm-count aria-hidden="true">۰ / ۱۲۰۰</span>
+                        <button class="mm-advisor__submit" type="submit" disabled><span data-mm-submit-label>پیدا کردن آموزش</span><span class="mm-advisor__submit-icon" aria-hidden="true">←</span></button>
+                    </div>
+                </div>
+                <?php if ( $live ) : ?>
+                    <label class="mm-advisor__consent"><input type="checkbox" name="consent" value="1"> برای پاسخ‌گویی با مدل زبانی، با ارسال متن پرسش و پیام‌های اخیر این گفت‌وگو به سرویس پردازش زبان موافقم.</label>
+                <?php endif; ?>
+                <p class="mm-advisor__status" data-mm-status role="status"></p>
+            </form>
+            <noscript><p>برای استفاده از راهنما جاوااسکریپت را فعال کنید. <a href="<?php echo esc_url( $shop ); ?>">مشاهدهٔ همهٔ آموزش‌ها</a></p></noscript>
+            <div class="mm-advisor__footer">
+                <span>راهنمای آموزشی و غیر درمانی</span>
+                <a href="<?php echo esc_url( $shop ); ?>">همهٔ آموزش‌ها <span aria-hidden="true">↖</span></a>
+            </div>
+        </div>
     </section>
     <?php return ob_get_clean();
 } );
