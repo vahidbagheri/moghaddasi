@@ -50,6 +50,39 @@ add_filter( 'woocommerce_placeholder_img_src', static function ( $src ) {
     return get_stylesheet_directory_uri() . '/assets/images/course-placeholder.svg';
 } );
 
+/** Use the shared WooCommerce card for eligible products in the mixed site search. */
+add_filter( 'cn/card/name', static function ( string $name, array $args ): string {
+    if ( 'grid' !== $name || ! is_search() || ! function_exists( 'wc_get_product' ) ) {
+        return $name;
+    }
+
+    $post = get_post( $args['post_id'] ?? 0 );
+    if ( ! $post || 'product' !== $post->post_type || '' !== $post->post_password ) {
+        return $name;
+    }
+
+    $product = wc_get_product( $post );
+    return $product && $product->is_visible() ? 'product' : $name;
+}, 10, 2 );
+
+add_filter( 'cn/page-keys', static function ( array $keys ): array {
+    if ( ! is_search() || ! function_exists( 'voiceweb_wc_wishlist_enabled' ) ) {
+        return $keys;
+    }
+
+    global $wp_query;
+    foreach ( $wp_query->posts as $post ) {
+        if ( 'product' === get_post_type( $post ) ) {
+            $keys[] = 'woocommerce';
+            if ( voiceweb_wc_wishlist_enabled() ) {
+                $keys[] = 'woocommerce-wishlist';
+            }
+            break;
+        }
+    }
+    return $keys;
+} );
+
 /** Keep genuine course catalogue entries visible while prices and Spot IDs are pending. */
 add_filter( 'woocommerce_get_price_html', static function ( $html, $product ) {
     if ( $product instanceof WC_Product && $product->is_type( 'simple' )
