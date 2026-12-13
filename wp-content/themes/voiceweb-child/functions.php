@@ -41,3 +41,18 @@ add_filter( 'number_format_i18n', 'cn_child_localize_formatted_number', 2000 );
 
 // Add the academy bridge without replacing any parent VoiceWeb feature.
 require_once __DIR__ . '/inc/academy-bootstrap.php';
+
+add_filter( 'cn/page-keys', static function ( array $keys ): array {
+	if ( is_front_page() ) {
+		$keys[] = 'front';
+		$keys[] = 'academy-home';
+	}
+	return $keys;
+}, 30 );
+
+// The child hero supplies its own responsive portrait with high fetch priority.
+add_action( 'wp', static function () {
+	if ( is_front_page() ) {
+		remove_action( 'wp_head', 'voiceweb_front_preload_image', 2 );
+	}
+} );

@@ -2,6 +2,7 @@
   'use strict';
   const hero = document.querySelector('[data-vw-hero]');
   if (hero) setupHero(hero);
+  document.querySelectorAll('[data-vw-hero-carousel]').forEach(setupCourseShowcase);
   const knownTimers = new WeakSet();
   let clockOffset = 0;
   let clockReady = !document.querySelector('[data-vw-offer-deadline]'), clockVerified = false;
@@ -86,6 +87,142 @@
     document.addEventListener('visibilitychange', schedule); reduced.addEventListener('change', schedule);
     window.addEventListener('pagehide', () => clearTimeout(timer)); window.addEventListener('pageshow', schedule);
     schedule();
+  }
+
+  function setupCourseShowcase(root) {
+    const slides = [...root.querySelectorAll('[data-vw-hero-slide]')];
+    const controls = root.querySelector('[data-vw-hero-controls]');
+    const previous = controls?.querySelector('[data-vw-hero-prev]');
+    const next = controls?.querySelector('[data-vw-hero-next]');
+    if (slides.length < 2 || !previous || !next) return;
+
+    const toggle = controls.querySelector('[data-vw-hero-toggle]');
+    const pauseIcon = toggle?.querySelector('[data-vw-hero-pause-icon]');
+    const playIcon = toggle?.querySelector('[data-vw-hero-play-icon]');
+    const index = root.querySelector('[data-vw-hero-index]');
+    const status = root.querySelector('[data-vw-hero-status]');
+    const gestureArea = root.querySelector('[data-vw-hero-gesture]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const automatic = Boolean(toggle) && root.dataset.autoplay !== '0';
+    const interval = Math.max(5, Number(root.dataset.interval) || 6) * 1000;
+    const digits = new Intl.NumberFormat(document.documentElement.lang || 'fa-IR', { useGrouping: false });
+
+    let current = Math.max(0, slides.findIndex(slide => slide.classList.contains('is-active')));
+    let paused = false;
+    let hovered = window.matchMedia('(any-hover: hover)').matches && root.matches(':hover');
+    let visible = !('IntersectionObserver' in window);
+    let pageActive = true;
+    let timer;
+    let swipe;
+
+    function scheduleRotation() {
+      clearTimeout(timer);
+      if (!automatic || paused || hovered || !visible || !pageActive || document.hidden ||
+          reducedMotion.matches || !root.isConnected || root.contains(document.activeElement)) return;
+      timer = setTimeout(() => showSlide(current + 1, false), interval);
+    }
+
+    function showSlide(target, announce = true) {
+      current = (target + slides.length) % slides.length;
+      slides.forEach((slide, position) => {
+        const active = position === current;
+        slide.classList.toggle('is-active', active);
+        slide.toggleAttribute('inert', !active);
+        slide.setAttribute('aria-hidden', String(!active));
+      });
+      if (index) index.textContent = digits.format(current + 1);
+      if (status && announce) status.textContent = slides[current].dataset.heroTitle || '';
+      scheduleRotation();
+    }
+
+    function syncPlaybackControl() {
+      if (!toggle) return;
+      toggle.hidden = !automatic || reducedMotion.matches;
+      const label = paused ? toggle.dataset.playLabel : toggle.dataset.pauseLabel;
+      if (label) {
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label;
+      }
+      playIcon?.toggleAttribute('hidden', !paused);
+      pauseIcon?.toggleAttribute('hidden', paused);
+    }
+
+    previous.addEventListener('click', () => showSlide(current - 1));
+    next.addEventListener('click', () => showSlide(current + 1));
+    toggle?.addEventListener('click', () => {
+      paused = !paused;
+      syncPlaybackControl();
+      scheduleRotation();
+    });
+
+    controls.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'Home') showSlide(0);
+      else if (event.key === 'End') showSlide(slides.length - 1);
+      else {
+        const nextKey = getComputedStyle(root).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+        showSlide(current + (event.key === nextKey ? 1 : -1));
+      }
+    });
+
+    gestureArea?.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.pointerType !== 'touch' ||
+          event.target.closest('a, button, input, textarea, select, [contenteditable]')) return;
+      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    gestureArea?.addEventListener('pointerup', event => {
+      if (swipe?.id !== event.pointerId) return;
+      const dx = event.clientX - swipe.x;
+      const dy = event.clientY - swipe.y;
+      swipe = undefined;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+      paused = true;
+      syncPlaybackControl();
+      const rtl = getComputedStyle(root).direction === 'rtl';
+      showSlide(current + ((dx > 0) === rtl ? 1 : -1));
+    });
+    gestureArea?.addEventListener('pointercancel', () => { swipe = undefined; });
+
+    root.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = true;
+      scheduleRotation();
+    });
+    root.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = false;
+      scheduleRotation();
+    });
+    root.addEventListener('focusin', scheduleRotation);
+    root.addEventListener('focusout', () => requestAnimationFrame(scheduleRotation));
+    document.addEventListener('visibilitychange', scheduleRotation);
+    reducedMotion.addEventListener('change', () => {
+      syncPlaybackControl();
+      scheduleRotation();
+    });
+    window.addEventListener('pagehide', () => {
+      pageActive = false;
+      scheduleRotation();
+    });
+    window.addEventListener('pageshow', () => {
+      pageActive = true;
+      scheduleRotation();
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+        scheduleRotation();
+      }, { threshold: 0.2 });
+      observer.observe(root);
+    }
+
+    syncPlaybackControl();
+    controls.hidden = false;
+    showSlide(current, false);
   }
 
   function setupTimers(scope) {

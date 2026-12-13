@@ -34,19 +34,11 @@ if ( is_array( $category_terms ) ) {
 	}
 }
 
-$covers = array(
-	'atlas-inner-world-anxiety'      => 'card-atlas.jpg',
-	'existential-psychotherapy'      => 'card-existential.jpg',
-	'big-philosophical-questions'    => 'card-philosophy.jpg',
-	'thinking-about-meaning-of-life' => 'card-meaning.jpg',
-);
 $is_academy_course = function_exists( 'mm_academy_is_course' ) && mm_academy_is_course( $card_id );
-$cover_name = $covers[ $card_product->get_slug() ] ?? '';
 $card_image_filter = null;
-if ( $is_academy_course && $cover_name && 'publish' === $card_product->get_status() && ! $card_product->get_image_id() ) {
-	$cover_path = 'assets/images/' . $cover_name;
-	if ( is_readable( get_theme_file_path( $cover_path ) ) ) {
-		$cover_url = get_theme_file_uri( $cover_path );
+if ( $is_academy_course && 'publish' === $card_product->get_status() && ! $card_product->get_image_id() ) {
+	$cover_url = mm_voiceweb_course_editorial_cover( $card_product->get_slug() );
+	if ( $cover_url ) {
 		$card_image_filter = static function ( $image, $product ) use ( $card_id, $cover_url ) {
 			if ( $product->get_id() !== $card_id || ! is_string( $image ) ) {
 				return $image;

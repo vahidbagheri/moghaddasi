@@ -50,6 +50,22 @@ add_filter( 'woocommerce_placeholder_img_src', static function ( $src ) {
     return get_stylesheet_directory_uri() . '/assets/images/course-placeholder.svg';
 } );
 
+/** Bundled editorial artwork for public courses without an uploaded cover. */
+function mm_voiceweb_course_editorial_cover( string $slug ): string {
+    $covers = array(
+        'atlas-inner-world-anxiety'      => 'card-atlas.jpg',
+        'existential-psychotherapy'      => 'card-existential.jpg',
+        'big-philosophical-questions'    => 'card-philosophy.jpg',
+        'thinking-about-meaning-of-life' => 'card-meaning.jpg',
+    );
+    if ( ! isset( $covers[ $slug ] ) ) {
+        return '';
+    }
+
+    $cover_path = 'assets/images/' . $covers[ $slug ];
+    return is_readable( get_theme_file_path( $cover_path ) ) ? get_theme_file_uri( $cover_path ) : '';
+}
+
 /** Use the shared WooCommerce card for eligible products in the mixed site search. */
 add_filter( 'cn/card/name', static function ( string $name, array $args ): string {
     if ( 'grid' !== $name || ! is_search() || ! function_exists( 'wc_get_product' ) ) {

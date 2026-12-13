@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 $section = ( $args['section'] ?? '' ) === 'offers' ? 'offers' : 'arrivals';
-$products = voiceweb_front_products( $section ); if ( ! $products ) { return; }
+$products = $args['products'] ?? voiceweb_front_products( $section ); if ( ! $products ) { return; }
 $deadline = $section === 'offers' ? voiceweb_front_offer_deadline( $products ) : 0;
 $remaining = max( 0, $deadline - time() );
 $units = array( 'days' => array( (int) floor( $remaining / DAY_IN_SECONDS ), 'روز' ), 'hours' => array( (int) floor( $remaining % DAY_IN_SECONDS / HOUR_IN_SECONDS ), 'ساعت' ), 'minutes' => array( (int) floor( $remaining % HOUR_IN_SECONDS / MINUTE_IN_SECONDS ), 'دقیقه' ), 'seconds' => array( $remaining % MINUTE_IN_SECONDS, 'ثانیه' ) );
