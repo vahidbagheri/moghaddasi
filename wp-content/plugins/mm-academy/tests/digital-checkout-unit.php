@@ -17,8 +17,15 @@ check(!mm_academy_digital_checkout(),'empty cart');
 $wc->cart->items=[['product_id'=>1,'data'=>new Item(true)]];check(mm_academy_digital_checkout(),'virtual academy course');
 $wc->cart->items[]=['product_id'=>2,'data'=>new Item(false)];check(!mm_academy_digital_checkout(),'mixed cart');array_pop($wc->cart->items);
 $enabled=false;check(!mm_academy_digital_checkout(),'reversible filter');$enabled=true;
-$fields=['billing'=>['billing_city'=>['type'=>'text','required'=>true],'billing_email'=>['required'=>true],'billing_country'=>['required'=>true]]];
+$address=['type'=>'text','required'=>true,'label'=>'Address','placeholder'=>'Street address','description'=>'Enter an address'];
+$fields=['billing'=>['billing_city'=>$address,'billing_email'=>['required'=>true],'billing_country'=>$address],'shipping'=>['shipping_address_2'=>$address]];
 $out=$hooks['woocommerce_checkout_fields']($fields);check(count($out['billing'])===3 && $out['billing']['billing_city']['type']==='hidden' && !$out['billing']['billing_city']['required'],'retain hidden field');check($out['billing']['billing_email']===$fields['billing']['billing_email'],'contact unchanged');
+foreach ([$out['billing']['billing_city'],$out['billing']['billing_country'],$out['shipping']['shipping_address_2']] as $field) {
+    check($field['label']==='' && $field['placeholder']==='' && $field['description']==='' && $field['mm_academy_hidden_location']===true,'suppress hidden address copy and mark its wrapper');
+}
+$hidden_html='<p><input type="hidden" name="unrelated"></p>';
+check($hooks['woocommerce_form_field_hidden']($hidden_html,'unrelated',[])===$hidden_html,'unrelated hidden field unchanged');
+$wc->cart->items[]=['product_id'=>2,'data'=>new Item(false)];check($hooks['woocommerce_checkout_fields']($fields)===$fields,'mixed cart retains address labels');array_pop($wc->cart->items);
 $checkout=false;check($hooks['woocommerce_checkout_fields']($fields)===$fields,'non checkout unchanged');$checkout=true;
 check(mm_academy_existing_location('billing')['country']==='IR','guest base country');$uid=7;
 $out=$hooks['woocommerce_checkout_posted_data'](['billing_city'=>'tampered','billing_email'=>'test@example.test']);check($out['billing_city']==='Berlin' && $out['billing_country']==='DE' && $out['billing_email']==='test@example.test','saved native location preserved');

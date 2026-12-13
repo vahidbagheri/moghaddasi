@@ -52,11 +52,31 @@ add_filter( 'woocommerce_checkout_fields', static function ( $fields ) {
         foreach ( mm_academy_location_fields() as $name ) {
             $key = $type . '_' . $name;
             if ( ! isset( $fields[$type][$key] ) ) { continue; }
-            $fields[$type][$key] = array_merge( $fields[$type][$key], array( 'required' => false, 'hidden' => true, 'type' => 'hidden', 'validate' => array() ) );
+            // WooCommerce uses a remaining placeholder as an accessibility label.
+            $fields[$type][$key] = array_merge( $fields[$type][$key], array(
+                'required'                   => false,
+                'hidden'                     => true,
+                'type'                       => 'hidden',
+                'validate'                   => array(),
+                'label'                      => '',
+                'placeholder'                => '',
+                'description'                => '',
+                'mm_academy_hidden_location' => true,
+            ) );
         }
     }
     return $fields;
 }, 999 );
+// WooCommerce still renders a form-row wrapper for hidden inputs.
+add_filter( 'woocommerce_form_field_hidden', static function ( $html, $key, $args ) {
+    if ( empty( $args['mm_academy_hidden_location'] ) ) { return $html; }
+
+    $field = new WP_HTML_Tag_Processor( $html );
+    if ( $field->next_tag( 'p' ) ) {
+        $field->set_attribute( 'hidden', true );
+    }
+    return $field->get_updated_html();
+}, 10, 3 );
 /** Use saved native WC values rather than trusting hidden inputs; keep country for gateway/tax. */
 function mm_academy_existing_location( string $type ): array {
     $customer = get_current_user_id() ? new WC_Customer( get_current_user_id() ) : null;

@@ -71,6 +71,10 @@
     .vw-sale-timeline { z-index: 2; }
   }
 
+  &.mm-catalog-card--course-cover .vw-product-card__media img:not(.woocommerce-placeholder) {
+    object-fit: cover;
+  }
+
   .vw-product-card__body {
     display: flex;
     flex: 1 1 auto;

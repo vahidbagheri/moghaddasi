@@ -35,6 +35,12 @@ if ( is_array( $category_terms ) ) {
 }
 
 $is_academy_course = function_exists( 'mm_academy_is_course' ) && mm_academy_is_course( $card_id );
+$course_has_cover = $is_academy_course && $card_product->get_image_id();
+$cover_size = static fn() => 'medium_large';
+if ( $course_has_cover ) {
+	$card_class .= ' mm-catalog-card--course-cover';
+}
+
 $card_image_filter = null;
 if ( $is_academy_course && 'publish' === $card_product->get_status() && ! $card_product->get_image_id() ) {
 	$cover_url = mm_voiceweb_course_editorial_cover( $card_product->get_slug() );
@@ -108,12 +114,19 @@ $GLOBALS['product'] = $card_product;
 	<?php do_action( 'woocommerce_before_shop_loop_item' ); ?>
 	<div class="vw-product-card__media">
 		<?php
+		if ( $course_has_cover ) {
+			// Keep the original composition for the card's landscape frame.
+			add_filter( 'single_product_archive_thumbnail_size', $cover_size, 20 );
+		}
 		if ( $card_image_filter ) {
 			add_filter( 'woocommerce_product_get_image', $card_image_filter, 20, 2 );
 		}
 		do_action( 'woocommerce_before_shop_loop_item_title' );
 		if ( $card_image_filter ) {
 			remove_filter( 'woocommerce_product_get_image', $card_image_filter, 20 );
+		}
+		if ( $course_has_cover ) {
+			remove_filter( 'single_product_archive_thumbnail_size', $cover_size, 20 );
 		}
 		?>
 	</div>
