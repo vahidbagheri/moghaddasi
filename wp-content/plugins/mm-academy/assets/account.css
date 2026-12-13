@@ -281,3 +281,4 @@ body.woocommerce-account .woocommerce-orders-table__cell-mm_license{font-size:12
   font: inherit;
 }
 .mm-replacement-form .button { min-height: 44px; justify-self: start; }
+.mm-license-again label{display:block;flex:1;min-width:180px;font-size:13px}.mm-license-again textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #d8e1e7;border-radius:9px;font:inherit;resize:vertical}.mm-license-again{flex-wrap:wrap;align-items:flex-end}

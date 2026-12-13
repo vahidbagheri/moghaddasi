@@ -145,6 +145,7 @@ function mm_academy_event_title( string $code ): string {
 		'replacement_proof' => 'ثبت تأیید لغو قطعی دستگاه‌ها', 'replacement_retry' => 'تلاش دوبارهٔ همگام‌سازی',
 		'replacement_reject' => 'بستن درخواست', 'replacement_failed' => 'خطای همگام‌سازی دستگاه',
 		'replacement_done' => 'ثبت ظرفیت نهایی همان لایسنس',
+        'support_new'=>'ثبت درخواست بررسی لایسنس', 'support_reviewing'=>'شروع رسیدگی لایسنس', 'support_resolved'=>'حل درخواست لایسنس', 'support_closed'=>'بستن درخواست لایسنس',
 	);
 	return $labels[ $code ] ?? 'تغییر وضعیت';
 }
@@ -153,7 +154,7 @@ function mm_academy_event_state( string $state ): string {
 	$labels = array(
 		'pending' => 'در صف', 'creating' => 'در حال صدور', 'syncing' => 'در حال همگام‌سازی', 'active' => 'فعال',
 		'needs_review' => 'نیازمند بررسی', 'error' => 'خطای همگام‌سازی', 'sync_rejected' => 'رد همگام‌سازی در سرویس', 'needs_configuration' => 'در انتظار تنظیمات',
-		'revocation_required' => 'در انتظار لغو در پنل', 'revoked' => 'لغوشده', 'inactive' => 'غیرفعال',
+		'resolved'=>'حل‌شده', 'closed'=>'بسته‌شده', 'revocation_required' => 'در انتظار لغو در پنل', 'revoked' => 'لغوشده', 'inactive' => 'غیرفعال',
 	);
 	return $labels[ $state ] ?? ( $state === '' ? '—' : mm_academy_replacement_state( $state ) );
 }

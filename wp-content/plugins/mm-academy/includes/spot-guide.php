@@ -15,7 +15,8 @@ function mm_academy_spot_guide(): void {
 		'USD' => count( (array) ( $settings['gateways_usd'] ?? array() ) ),
 	);
 	?>
-	<div class="wrap mm-spot-guide" dir="rtl">
+	<div class="wrap mm-spot-guide mm-spot-workspace" dir="rtl">
+        <?php mm_academy_spot_header( 'spot-guide' ); ?>
 		<h1>راهنمای جامع فروش آموزش و اسپات‌پلیر</h1>
 		<p class="description">این راهنما بخشی از خود پنل مدیریت است. اقدامات با توضیح پیامدها و مراحل تست آمده‌اند؛ قبل از فروش واقعی با سفارش آزمایشی بررسی کنید.</p>
 		<div class="notice notice-info inline"><p><strong>وضعیت فعلی اتصال:</strong>
@@ -104,7 +105,7 @@ function mm_academy_spot_guide(): void {
 		</section>
 
 		<section id="mm-guide-operations"><h2>۵. پشتیبانی، خطای صدور و بازپرداخت</h2>
-			<p>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ); ?>">ووکامرس ← دسترسی آموزش‌ها</a> وضعیت فعال‌سازی، آخرین خطا، تلاش مجدد و پیوند امن کلید موجود مشخص است.</p>
+			<p>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ); ?>">آکادمی مقدسی ← مرکز اسپات‌پلیر ← لایسنس‌ها و دسترسی</a> وضعیت فعال‌سازی، آخرین خطا، تلاش مجدد و پیوند امن کلید موجود مشخص است.</p>
 			<ul>
 				<li><strong>needs_configuration:</strong> کلید API، شناسه دوره یا شماره محتوای واقعی کامل نشده است.</li>
 				<li><strong>pending / syncing:</strong> همگام‌سازی در صف یا در حال اجراست. اگر صف پردازش WordPress Cron متوقف است، ابتدا آن را بررسی کنید.</li>
@@ -149,13 +150,6 @@ function mm_academy_spot_guide(): void {
 	</style>
 	<?php
 }
-
-add_action( 'mm_academy_admin_dashboard', static function () {
-	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=mm-academy-spot-guide' ) ) . '">راهنمای استفاده</a> ';
-	echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=mm-academy-replacements' ) ) . '">درخواست‌های تعویض دستگاه</a> ';
-	echo '<a class="button" href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل اسپات‌پلیر و اعتبار حساب</a></p>';
-	echo '<p>موجودی و ریز تراکنش‌ها از پنل مدرس قابل بررسی است. خطاهای صدور در <a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ) . '">دسترسی آموزش‌ها</a> ثبت می‌شوند.</p>';
-} );
 
 /** Admin order panel works with legacy orders and HPOS. */
 function mm_academy_order_admin_box( $object ): void {

@@ -412,9 +412,7 @@ function mm_academy_activation_release_unpaid_invoice( $order_id ): void {
 add_action( 'woocommerce_order_status_cancelled', 'mm_academy_activation_release_unpaid_invoice', 20 );
 add_action( 'woocommerce_order_status_failed', 'mm_academy_activation_release_unpaid_invoice', 20 );
 
-/** The "request license again" control reveals the existing code or queues sync;
- * it never creates unverified duplicate SpotPlayer licenses.
- */
+/** A student support request never issues a duplicate key or grants new capacity. */
 add_action( 'admin_post_mm_academy_license_again', static function () {
 	if ( ! is_user_logged_in() ) { auth_redirect(); }
 	$user_id = get_current_user_id();
@@ -422,17 +420,9 @@ add_action( 'admin_post_mm_academy_license_again', static function () {
 	$scope = mm_academy_requested_scope();
 	check_admin_referer( 'mm_license_again_' . $course_id . ( $scope !== '' ? '_' . $scope : '' ) );
 	if ( ! mm_academy_owned_sections( $user_id, $course_id, $scope ) ) { wp_die( 'این آموزش متعلق به حساب شما نیست.', '', array( 'response' => 403 ) ); }
-	global $wpdb;
-	$row = $wpdb->get_row( $wpdb->prepare(
-		"SELECT * FROM {$wpdb->prefix}mm_licenses WHERE user_id=%d AND course_id=%d AND license_scope=%s",
-		$user_id, $course_id, $scope
-	), ARRAY_A );
-	if ( $row && $row['remote_id'] && $row['license_key'] ) {
-		$note = 'کلید قبلی از حساب شما قابل دریافت است؛ کد جدید ایجاد نشد.';
-	} elseif ( $row && ! in_array( $row['state'], array( 'needs_review', 'creating', 'revoked', 'revocation_required' ), true ) ) {
-		mm_academy_access_queue( $user_id, $course_id, 0, $scope );
-		$note = 'درخواست بررسی صدور ثبت شد. در صورت عدم صدور قبلی، کلید پس از همگام‌سازی نمایش داده می‌شود.';
-	} else { $note = 'وضعیت صدور نیاز به بررسی پشتیبانی دارد؛ از ایجاد کلید تکراری جلوگیری شد.'; }
+	$result = mm_academy_support_submit( $user_id, $course_id, $scope, mm_academy_replacement_input( 'reason' ) );
+	if ( is_wp_error( $result ) ) { wp_die( esc_html( $result->get_error_message() ), '', array( 'response'=>409, 'back_link'=>true ) ); }
+	$note = 'درخواست بررسی لایسنس #' . $result . ' ثبت شد. در صورت وجود کلید معتبر، همان کلید قابل استفاده است؛ کلید جدید صادر نشد.';
 	$redirect = wc_get_account_endpoint_url( 'my-courses' );
 	wp_safe_redirect( add_query_arg( array( 'mm_course' => $course_id, 'mm_note' => rawurlencode( $note ) ), $redirect ) );
 	exit;
@@ -578,12 +568,14 @@ function mm_academy_license_portal_card( array $license ): void {
         <?php endif; ?>
 
         <div class="mm-license-card__footer">
+            <?php mm_academy_support_student_status( $license ); ?>
             <form method="post" class="mm-license-again" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="mm_academy_license_again">
                 <input type="hidden" name="course_id" value="<?php echo esc_attr( $course_id ); ?>">
                                     <input type="hidden" name="license_scope" value="<?php echo esc_attr( $scope ); ?>">
                 <?php wp_nonce_field( 'mm_license_again_' . $course_id . ( $scope !== '' ? '_' . $scope : '' ) ); ?>
-                <button type="submit" class="button mm-license-recheck">درخواست مجدد / بررسی لایسنس</button>
+                <label>شرح مشکل (اختیاری)<textarea name="reason" rows="2" maxlength="500" placeholder="مثلاً خطای فعال‌سازی؛ کلید لایسنس را وارد نکنید."></textarea></label>
+                <button type="submit" class="button mm-license-recheck">ثبت درخواست بررسی لایسنس</button>
             </form>
             <details class="mm-license-help"><summary>راهنمای فعال‌سازی و دستگاه اضافه</summary>
                 <ol>
@@ -591,7 +583,7 @@ function mm_academy_license_portal_card( array $license ): void {
                     <li>کلید بالا را کپی کرده و در برنامه وارد کنید.</li>
                     <li>برای دستگاه جدید، ابتدا سقف مجاز دوره و سهمیهٔ همان سیستم‌عامل را بررسی کنید.</li>
                     <li>اگر سهمیه کافی نیست، از «افزایش سهمیه» خرید انجام دهید؛ افزایش پس از تأیید پرداخت و همگام‌سازی اعمال می‌شود.</li>
-                    <li>«درخواست مجدد» کلید موجود را دوباره ارائه می‌کند؛ کلید تازه یا ظرفیت دستگاه رایگان ایجاد نمی‌کند.</li>
+                    <li>«درخواست بررسی» پرونده پشتیبانی ثبت می‌کند؛ کلید فعال همچنان در حساب شما موجود است. این درخواست کلید تازه یا ظرفیت دستگاه ایجاد نمی‌کند.</li>
                 </ol>
             </details>
         </div>

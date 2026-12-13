@@ -192,7 +192,7 @@ function mm_academy_settings_page(): void {
 	$gateways = WC()->payment_gateways()->payment_gateways();
 	unset( $gateways['cod'] );
 	?>
-	<div class="wrap mm-admin-wrap" dir="rtl"><h1>تنظیمات آکادمی</h1>
+	<div class="wrap mm-admin-wrap mm-spot-workspace" dir="rtl"><?php mm_academy_spot_header( 'settings' ); ?><h1>تنظیمات آکادمی</h1>
 	<?php if ( isset( $_GET['saved'] ) ) : ?><div class="notice notice-success"><p>تنظیمات ذخیره شد.</p></div><?php endif; ?>
 	<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post"><input type="hidden" name="action" value="mm_academy_settings"><?php wp_nonce_field( 'mm_academy_settings' ); ?>
 	<h2>درگاه مجاز برای هر واحد پرداخت</h2><p>درگاهی را انتخاب کنید که همان ارز را دریافت و تأیید می‌کند. پرداخت در محل برای سفارش آموزشی در دسترس نیست. انتخاب نکردن درگاه، پرداخت پولی آن ارز را غیرفعال می‌کند.</p>

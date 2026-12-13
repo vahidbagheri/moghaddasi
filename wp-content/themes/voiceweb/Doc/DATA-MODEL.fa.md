@@ -1,5 +1,10 @@
 # مدل داده و قراردادهای پایگاه داده
 
+**۱.۸.۱:** جدول افزایشی `{prefix}mm_support_switches` برای گزارش ورود موقت و گزینه schema `mm_academy_support_switch_schema=1`؛ نشانگر نشست موقت در WP session metadata است، نه جدول لایسنس. قرارداد کامل: [مستند](SUPPORT-SWITCH-v1.8.1.fa.md).
+
+**جدول افزایشی ۱.۸.۰:** `mm_license_support` با prefix واقعی WP، schema option `mm_academy_support_schema=1`، `id/user_id/course_id/license_scope/open_key/state/reason/reply/reviewer_id/created_at/updated_at`. open_key یکتای nullable؛ یک درخواست باز برای هر مالک/دوره/scope. وضعیت‌های new/reviewing/resolved/closed. هیچ جدول پیشین حذف نمی‌شود. قرارداد کامل: [مستند نسخه ۱.۸.۰](SPOTPLAYER-SUPPORT-v1.8.fa.md).
+
+
 > **به‌روزرسانی نسخه ۱.۶.۰ (۹ دسامبر ۲۰۲۶):** مدل `bundle` اکنون فروش تکی، چند پارت، کامل و تکمیل مجموعه را با قیمت‌های مستقل پشتیبانی می‌کند. هر پارت در سفارش v3 کلید مستقل دارد؛ کلیدهای مشترک سفارش v2 و مدل `single` حفظ می‌شوند. قرارداد جدید، schema دسترسی ۴ و فعال‌سازی ۳، محدودیت‌ها و آزمون‌ها در [BUNDLE-SALES.fa.md](BUNDLE-SALES.fa.md) است؛ توضیحات قدیمی یک کلید برای محصول فقط به `single` و سفارش‌های v2 مربوط‌اند.
 
 این سند بر اساس فایل‌های `mm-academy/includes/*` نسخهٔ `1.2.0` نوشته شده و قرارداد جدید در BUNDLE-SALES آمده؛ قبل از هر migration با کد و SQL نصب فعلی مطابقت داده شود. پیشوند جدول‌ها `{$wpdb->prefix}` است، لزوماً `wp_` نیست.

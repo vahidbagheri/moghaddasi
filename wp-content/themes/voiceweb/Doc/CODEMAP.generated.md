@@ -1,5 +1,10 @@
 # فهرست خودکار توابع و hookهای افزونهٔ آکادمی
 
+**نقشه افزایشی ۱.۸.۱:** `includes/support-switch.php` (`mm_academy_switch_can`, `mm_academy_switch_context`, `mm_academy_switch_original`, `mm_academy_switch_page`؛ `admin_post_mm_academy_support_switch_start/return`, `init`, `wp`, `rest_pre_dispatch`, `woocommerce_session_handler`)، `includes/support-switch-session.php`، `assets/support-switch.css` و `tests/support-switch-unit.php`. [مستند](SUPPORT-SWITCH-v1.8.1.fa.md).
+
+**افزوده‌های دستی نسخه ۱.۸.۰ (نقشه افزایشی):** `mm-academy/includes/digital-checkout.php`، `mm-academy/includes/spot-support.php`، `mm-academy/assets/spot-admin.css` و دو تست جدید. [مستند نسخه ۱.۸.۰](SPOTPLAYER-SUPPORT-v1.8.fa.md).
+
+
 این فهرست از **فایل‌های PHP موجود در بستهٔ فعلی** استخراج شده است؛ برای رفتار واقعی، منبع هر تابع را باز کنید.
 ممکن است callbackهای ناشناس در این فهرست با نام تابع نیایند.
 

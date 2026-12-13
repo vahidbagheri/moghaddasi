@@ -175,31 +175,32 @@ function mm_academy_replacement_admin_page(): void {
 	global $wpdb;
 	$table = $wpdb->prefix . 'mm_device_replacements';
 	$states = mm_academy_replacement_states();
-	$filter = isset( $_GET['state'] ) && is_string( $_GET['state'] ) ? sanitize_key( $_GET['state'] ) : '';
-	$page = isset( $_GET['paged'] ) && is_scalar( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
-	$requested = isset( $_GET['request_id'] ) && is_scalar( $_GET['request_id'] ) ? absint( $_GET['request_id'] ) : 0;
-	if ( $requested ) {
-		$row = mm_academy_replacement_row( $requested );
-		$requests = $row ? array( $row ) : array();
-	} elseif ( isset( $states[ $filter ] ) ) {
-		$requests = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $table WHERE state=%s ORDER BY id DESC LIMIT 20 OFFSET %d", $filter, ( $page - 1 ) * 20 ), ARRAY_A );
-	} else {
-		$requests = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $table ORDER BY id DESC LIMIT 20 OFFSET %d", ( $page - 1 ) * 20 ), ARRAY_A );
-	}
+	$filter = mm_academy_spot_arg( 'state' );
+	$page = mm_academy_spot_page_number();
+	$requested = absint( mm_academy_spot_arg( 'request_id' ) );
+	$license_id = absint( mm_academy_spot_arg( 'license_id' ) );
+	$q = mm_academy_spot_arg( 'q' );
+	$where = '1=1';
+	if ( $filter === 'open' ) { $where .= " AND r.state NOT IN ('completed','rejected')"; }
+	elseif ( isset( $states[ $filter ] ) ) { $where .= $wpdb->prepare( ' AND r.state=%s', $filter ); }
+	if ( $license_id ) { $where .= $wpdb->prepare( ' AND r.license_id=%d', $license_id ); }
+	if ( $q !== '' ) { $like = '%' . $wpdb->esc_like( $q ) . '%'; $where .= $wpdb->prepare( ' AND (r.id=%d OR r.user_id=%d OR r.purchase_order_id=%d OR r.payment_order_id=%d OR r.remote_id=%s OR u.display_name LIKE %s OR u.user_email LIKE %s)', absint($q), absint($q), absint($q), absint($q), $q, $like, $like ); }
+	if ( $requested ) { $where = $wpdb->prepare( 'r.id=%d', $requested ); }
+	$requests = $wpdb->get_results( $wpdb->prepare( "SELECT r.* FROM $table r LEFT JOIN {$wpdb->users} u ON u.ID=r.user_id WHERE $where ORDER BY r.id DESC LIMIT 20 OFFSET %d", $requested ? 0 : ($page-1)*20 ), ARRAY_A );
 	$url = admin_url( 'admin.php?page=mm-academy-replacements' );
 	?>
-	<div class="wrap mm-admin-wrap" dir="rtl">
+	<div class="wrap mm-admin-wrap mm-spot-workspace" dir="rtl">
+        <?php mm_academy_spot_header( 'replacements' ); ?>
 		<h1>درخواست‌های تعویض دستگاه</h1>
 		<p><a href="<?php echo esc_url( $url ); ?>">همهٔ درخواست‌ها</a> · <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-spot-guide#mm-guide-replacement' ) ); ?>">راهنمای تعویض</a> · <a href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل اسپات‌پلیر</a></p>
-		<form method="get">
-			<input type="hidden" name="page" value="mm-academy-replacements">
-			<label>وضعیت <select name="state"><option value="">همه</option><?php foreach ( $states as $state => $label ) : ?><option value="<?php echo esc_attr( $state ); ?>" <?php selected( $filter, $state ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+		<form method="get" class="mm-spot-filter">
+			<input type="hidden" name="page" value="mm-academy-replacements"><input type="hidden" name="license_id" value="<?php echo (int) $license_id; ?>"><label>جستجو <input name="q" value="<?php echo esc_attr($q); ?>" placeholder="دانشجو، سفارش، شناسه"></label>
+			<label>وضعیت <select name="state"><option value="">همه</option><option value="open" <?php selected( $filter, 'open' ); ?>>در جریان</option><?php foreach ( $states as $state => $label ) : ?><option value="<?php echo esc_attr( $state ); ?>" <?php selected( $filter, $state ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
 			<button class="button" type="submit">نمایش</button>
 		</form>
 		<?php if ( ! $requests ) : ?><p>درخواستی برای نمایش وجود ندارد.</p><?php endif; ?>
 		<?php foreach ( $requests as $request ) { mm_academy_replacement_admin_card( $request ); } ?>
-		<?php if ( ! $requested && $page > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'state' => $filter, 'paged' => $page - 1 ), $url ) ); ?>">قبلی</a><?php endif; ?>
-		<?php if ( ! $requested && count( $requests ) === 20 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'state' => $filter, 'paged' => $page + 1 ), $url ) ); ?>">بعدی</a><?php endif; ?>
+		<?php if ( ! $requested ) { mm_academy_spot_pager( 'replacements', $page, count((array)$requests), 20, array('state'=>$filter,'q'=>$q,'license_id'=>$license_id) ); } ?>
 	</div>
 	<?php
 }
@@ -215,8 +216,9 @@ function mm_academy_replacement_admin_card( array $request ): void {
 	<article class="card">
 		<h2>درخواست <?php echo (int) $request['id']; ?> · <?php echo esc_html( mm_academy_replacement_state( $state ) ); ?></h2>
 		<p>دانشجو <?php echo esc_html( $user ? $user->display_name : '#' . $request['user_id'] ); ?> · مدیر بررسی <?php echo esc_html( $reviewer ? $reviewer->display_name : '—' ); ?></p>
+		<?php $switch = mm_academy_switch_link((int)$request['user_id'],'device',(int)$request['id']); if ($switch) { echo '<p>'.$switch.'</p>'; } ?>
 		<?php if ( $user && current_user_can( 'edit_user', $user->ID ) ) : ?><p><a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>">پروفایل و استثنای سیاست تعویض</a></p><?php endif; ?>
-		<?php if ( $license ) : ?><p>دوره <?php echo esc_html( mm_academy_scoped_title( (int) $request['user_id'], (int) $license['course_id'], $license['license_scope'] ) ); ?></p><?php endif; ?>
+		<?php if ( $license ) : ?><p><a class="button" href="<?php echo esc_url( mm_academy_spot_url( 'access', array( 'license_id'=>$license['id'] ) ) ); ?>">پرونده لایسنس</a></p><p>دوره <?php echo esc_html( mm_academy_scoped_title( (int) $request['user_id'], (int) $license['course_id'], $license['license_scope'] ) ); ?></p><?php endif; ?>
 		<?php $titles = $license ? mm_academy_replacement_course_titles( $license ) : array(); ?>
 		<?php if ( $titles ) : ?><p>محتوای خریداری‌شده <?php echo esc_html( implode( '، ', $titles ) ); ?></p><?php endif; ?>
 		<p>شناسهٔ لایسنس <code dir="ltr"><?php echo esc_html( $request['remote_id'] ); ?></code></p>

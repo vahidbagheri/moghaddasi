@@ -1,5 +1,10 @@
 # AI handoff: Moghaddasi Academy on VoiceWeb
 
+> Release 1.8.1: [SUPPORT-SWITCH-v1.8.1.fa.md](SUPPORT-SWITCH-v1.8.1.fa.md). Administrator-only, read-only customer impersonation via real temporary WP token, encrypted original-session return proof, audit table and isolated Woo session. Never allow purchases/profile changes/REST during support; keep guards when Woo disabled, end all sessions before rollback. HTTPS and OpenSSL required; live staging pending.
+
+> Current release 1.8.0: read [SPOTPLAYER-SUPPORT-v1.8.fa.md](SPOTPLAYER-SUPPORT-v1.8.fa.md) first. Checkout address fields are hidden/non-required via reversible hooks only for virtual academy carts; preserve stored addresses. The support inbox persists one open ticket per user/course/scope; never issues a key or changes payment on ticket submission. Admin operations are linked under the academy SpotPlayer hub. Existing v1/v2/v3 entitlements remain authoritative. Live WP/DB/API checks are pending.
+
+
 > Version 1.6.0 supports selecting individual independent SpotPlayer courses, multiple parts, full package and completion. Read [BUNDLE-SALES.fa.md](BUNDLE-SALES.fa.md) for access schema 4, activation schema 3 and mock-only test evidence. New v3 purchases have one key per component; legacy v1/v2 keys are preserved.
 
 ## Read first

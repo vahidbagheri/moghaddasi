@@ -2,6 +2,10 @@
 /** Address selection integrated with both classic checkout and WooCommerce Blocks. */
 defined( 'ABSPATH' ) || exit;
 
+function voiceweb_wc_checkout_address_enabled( $order = null ): bool {
+	return (bool) apply_filters( 'voiceweb/woocommerce/checkout-address-enabled', true, $order );
+}
+
 function voiceweb_wc_apply_checkout_address( string $id, int $revision, string $email = '' ) {
 	$user_id = get_current_user_id();
 	if ( ! $user_id ) { return voiceweb_wc_address_error( 'برای انتخاب آدرس وارد حساب شوید.', 401 ); }
@@ -46,6 +50,7 @@ function voiceweb_wc_register_block_address_selection(): void {
 }
 
 function voiceweb_wc_classic_checkout_data( array $data ): array {
+	if ( ! voiceweb_wc_checkout_address_enabled() ) { return $data; }
 	$data['billing_country'] = 'IR';
 	$data['shipping_country'] = 'IR';
 	$item = voiceweb_wc_selected_checkout_address();
@@ -58,6 +63,7 @@ function voiceweb_wc_classic_checkout_data( array $data ): array {
 }
 
 function voiceweb_wc_classic_checkout_validation( array $data, WP_Error $errors ): void {
+	if ( ! voiceweb_wc_checkout_address_enabled() ) { return; }
 	$item = voiceweb_wc_selected_checkout_address();
 	if ( is_wp_error( $item ) ) { $errors->add( $item->get_error_code(), $item->get_error_message() ); }
 }
@@ -65,6 +71,7 @@ function voiceweb_wc_classic_checkout_validation( array $data, WP_Error $errors 
 /** Enforce the selected, owned record before the Store API calculates or saves an order. */
 function voiceweb_wc_store_address_request( $response, $handler, WP_REST_Request $request ) {
 	if ( $response !== null || ! preg_match( '#^/wc/store/v[0-9]+/(checkout|cart/update-customer)$#', $request->get_route() ) || ! in_array( $request->get_method(), array( 'POST', 'PUT', 'PATCH' ), true ) ) { return $response; }
+	if ( ! voiceweb_wc_checkout_address_enabled() ) { return $response; }
 	$item = voiceweb_wc_selected_checkout_address();
 	if ( is_wp_error( $item ) ) { return $item; }
 	foreach ( array( 'billing_address', 'shipping_address' ) as $key ) {
@@ -77,6 +84,7 @@ function voiceweb_wc_store_address_request( $response, $handler, WP_REST_Request
 }
 
 function voiceweb_wc_order_address_reference( WC_Order $order ): void {
+	if ( ! voiceweb_wc_checkout_address_enabled( $order ) || ! voiceweb_wc_checkout_address_enabled() ) { return; }
 	$item = voiceweb_wc_selected_checkout_address();
 	if ( $item && ! is_wp_error( $item ) ) {
 		$order->update_meta_data( '_voiceweb_address_id', $item['id'] );
@@ -89,11 +97,12 @@ function voiceweb_wc_clear_order_address_choice(): void {
 }
 
 function voiceweb_wc_checkout_country( $value, string $key ) {
+	if ( ! voiceweb_wc_checkout_address_enabled() ) { return $value; }
 	return in_array( $key, array( 'billing_country', 'shipping_country' ), true ) ? 'IR' : $value;
 }
 
 function voiceweb_wc_checkout_address_panel(): void {
-	if ( ! voiceweb_wc_is_new_checkout() ) { return; }
+	if ( ! voiceweb_wc_is_new_checkout() || ! voiceweb_wc_checkout_address_enabled() ) { return; }
 	get_template_part( 'template-parts/woocommerce/address-book', null, array( 'checkout' => true ) );
 }
 
@@ -106,6 +115,6 @@ function voiceweb_wc_block_address_panel( string $html, array $block ): string {
 
 /** Native WooCommerce calls this hook only after validating the payment link and customer. */
 function voiceweb_wc_pay_order_address( WC_Order $order ): void {
-	if ( ! is_wc_endpoint_url( 'order-pay' ) || ! current_user_can( 'pay_for_order', $order->get_id() ) ) { return; }
+	if ( ! voiceweb_wc_checkout_address_enabled( $order ) || ! is_wc_endpoint_url( 'order-pay' ) || ! current_user_can( 'pay_for_order', $order->get_id() ) ) { return; }
 	get_template_part( 'template-parts/woocommerce/order-pay-address', null, array( 'order' => $order ) );
 }
