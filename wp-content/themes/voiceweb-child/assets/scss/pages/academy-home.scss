@@ -1,5 +1,5 @@
 .mm-home {
-  background: #fbfaf6;
+  background: #fafbfd;
 }
 
 .mm-home .vw-store-products[aria-labelledby='home-arrivals-title'] {
@@ -7,17 +7,17 @@
 }
 
 .mm-showcase {
-  --paper: #f4f2e9;
-  --ink: #142f28;
-  --muted: #4a5e51;
-  --accent: #34614f;
-  --hero-line: #dddacf;
-  --hero-button: #174638;
+  --paper: #edf3fa;
+  --ink: #303953;
+  --muted: #46566c;
+  --accent: #355f91;
+  --hero-line: #b6cfe3;
+  --hero-button: #303953;
   display: grid;
   grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
   align-items: center;
   padding: clamp(.625rem, 1.15vw, 1rem);
-  background: linear-gradient(130deg, var(--paper), #e9eae0);
+  background: linear-gradient(130deg, var(--paper), #c5daec);
   border: 1px solid var(--hero-line);
   border-radius: clamp(1.25rem, 2.6vw, 2.25rem);
   color: var(--ink);
@@ -52,7 +52,7 @@
   content: '';
   flex: 0 0 1.6rem;
   block-size: 1px;
-  background: #a67d49;
+  background: #6199ce;
 }
 
 .mm-showcase__eyebrow bdi {
@@ -115,12 +115,12 @@
 }
 
 .mm-showcase__action--primary:hover {
-  --hero-button: #245b49;
+  --hero-button: #355f91;
 }
 
 .mm-showcase .mm-showcase__action--secondary:hover {
-  background: #fffaf0;
-  border-color: #b5bdac;
+  background: #c3eab6;
+  border-color: #6199ce;
 }
 
 .mm-showcase__stage {
@@ -131,10 +131,10 @@
   isolation: isolate;
   min-inline-size: 0;
   overflow: hidden;
-  border: 1px solid #294f42;
+  border: 1px solid #303953;
   border-radius: clamp(.875rem, 1.9vw, 1.625rem);
-  background: #112a23;
-  color: #f7f4e7;
+  background: #232c45;
+  color: #ffffff;
   box-shadow: 0 12px 28px rgb(20 53 43 / .12);
 }
 
@@ -150,9 +150,9 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 90%, #3d6d54 0%, transparent 68%),
-    radial-gradient(ellipse at 12% 20%, #244a3e 0%, transparent 55%),
-    linear-gradient(145deg, #10362d, #103126 65%, #1b4637);
+    radial-gradient(ellipse at 50% 90%, #6199ce 0%, transparent 68%),
+    radial-gradient(ellipse at 12% 20%, #3e577d 0%, transparent 55%),
+    linear-gradient(145deg, #303953, #232c45 65%, #3e577d);
 }
 
 .mm-showcase__rings::before,
@@ -188,9 +188,9 @@
   block-size: calc(var(--art-height) * .795);
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid #d5ba86;
+  border: 1px solid #c3eab6;
   border-radius: 50% 50% .875rem .875rem / 37% 37% .875rem .875rem;
-  background: #254c3c;
+  background: #303953;
   box-shadow: 0 1.25rem 2.875rem rgb(3 18 12 / .52), 0 0 0 .35rem rgb(234 219 177 / .12);
   pointer-events: none;
 }
@@ -212,8 +212,8 @@
   position: absolute;
   inset: auto 0 0;
   padding: 2.125rem .5rem .85rem;
-  background: linear-gradient(transparent, rgb(13 35 27 / .9));
-  color: #fff8e7;
+  background: linear-gradient(transparent, rgb(30 38 62 / .9));
+  color: #ffffff;
   font-size: clamp(.9rem, 1.25vw, 1.2rem);
   font-weight: 700;
   text-align: center;
@@ -232,8 +232,8 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity .42s ease, visibility 0s .42s;
-  --book-paper: #c5a273;
-  --book-ink: #654936;
+  --book-paper: #b6cfe3;
+  --book-ink: #303953;
 }
 
 .mm-showcase__slide:nth-child(4n + 2) {
@@ -339,13 +339,13 @@
 }
 
 .mm-showcase .mm-showcase__selection-label {
-  color: #e5cd9b;
+  color: #c3eab6;
   font-size: .875rem;
   line-height: 1.55;
 }
 
 .mm-showcase .mm-showcase__selection-title {
-  color: #f7f5e8;
+  color: #ffffff;
   font-size: clamp(.98rem, 1.4vw, 1.15rem);
   font-weight: 750;
   line-height: 1.45;
@@ -359,7 +359,7 @@
 }
 
 .mm-showcase__selection-title a:hover {
-  text-decoration-color: #e5cd9b;
+  text-decoration-color: #c3eab6;
 }
 
 .mm-showcase__controls {
@@ -395,7 +395,7 @@
 }
 
 .mm-showcase__stage :is(a, button):focus-visible {
-  outline: 2px solid #efd49c;
+  outline: 2px solid #c3eab6;
   outline-offset: 2px;
 }
 
@@ -409,7 +409,7 @@
 }
 
 .mm-showcase__count b {
-  color: #fff8e7;
+  color: #ffffff;
 }
 
 .mm-showcase__count span {

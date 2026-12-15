@@ -193,3 +193,89 @@
   .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions button[name="update_cart"] { inline-size: 100%; }
   .vw-commerce.woocommerce-cart .woocommerce-cart-form .actions .coupon + button[name="update_cart"] { margin-block-start: 10px; }
 }
+
+/* Academy palette. Keep layout and responsive rules in the parent. */
+:root {
+  --mm-ink:#303953;
+  --mm-deep:#303953;
+  --mm-blue:#6199ce;
+  --mm-sky:#b6cfe3;
+  --mm-leaf:#c3eab6;
+  --mm-paper:#edeee9;
+  --mm-muted:#495a71;
+  --mm-border:#d6e1eb;
+  --vw-store-green:var(--mm-ink);
+  --vw-store-surface:#fafbfd;
+}
+body .vw-store-announcement,
+body .cn-header-cart__count,
+body .mm-currency-options .mm-currency-option.active { background:var(--mm-ink) !important; color:white !important }
+body .cn-site-header, body .cn-mobile-panel, body .cn-mobile-panel__header,
+body .cn-search-panel, body .cn-header-menu .sub-menu { background:#fafbfd !important; border-color:var(--mm-border) !important }
+body .cn-header-desktop .cn-header-nav .cn-header-menu > .menu-item > a,
+body :is(.cn-header-tools,.cn-header-tool,.cn-search-trigger,.cn-header-cart,.cn-header-account,.cn-mobile-menu-trigger,.mm-brand__title),
+body .cn-mobile-menu a { color:var(--mm-ink) !important }
+body .mm-brand__tagline { color:var(--mm-muted) }
+body .cn-header-menu > .menu-item::after,
+body .cn-header-menu > .menu-item > a::after { background:var(--mm-blue) !important }
+body :is(.cn-header-cart,.cn-header-account,.cn-search-form,.mm-currency-options) { background:#edf3fa !important; border-color:var(--mm-border) !important }
+body .cn-site-footer.vw-store-footer { background:var(--mm-paper) !important; border-color:var(--mm-border) }
+body .vw-store-footer :is(a,p,h2,h3,h4,span,li) { color:var(--mm-ink) !important }
+body .vw-store-footer a:hover { color:#355f91 !important }
+
+body .mm-home {
+  --store-green:var(--mm-ink);
+  --store-ink:var(--mm-ink);
+  --store-muted:var(--mm-muted);
+  --store-border:var(--mm-border);
+  color:var(--mm-ink);
+}
+body .mm-home :is(.vw-store-heading h2,.vw-store-link,.vw-store-category strong,.vw-store-values,.vw-store-about h2,.vw-store-faq h2) { color:var(--mm-ink) }
+.mm-home .vw-store-category { background:#e4eef7; border-color:var(--mm-border) }
+.mm-home .vw-store-category:hover { background:var(--mm-leaf); border-color:var(--mm-sky) }
+.mm-home .vw-store-collection[data-tone="ink"],
+.mm-home .vw-store-new-collection { background:var(--mm-ink) }
+.mm-home .vw-store-collection[data-tone="rose"] { background:var(--mm-leaf) }
+.mm-home .vw-store-story { background:var(--mm-sky) }
+.mm-home .vw-store-about { background:var(--mm-paper) }
+.mm-home .vw-store-new-collection__image::after {
+  background:linear-gradient(to left,#202b47e6,#202b47bc 38%,#202b4780 56%,transparent 86%);
+}
+.mm-home .vw-store-new-collection :is(p,.vw-store-eyebrow) { color:#fff }
+.mm-home .vw-store-button { background:var(--mm-ink); border-color:var(--mm-ink) }
+.mm-home .vw-store-button--light { background:var(--mm-leaf); border-color:var(--mm-leaf); color:var(--mm-ink) !important }
+.mm-home .vw-store-button:hover { background:#355f91; color:white !important }
+.mm-home :is(.vw-store-story,.vw-store-about,.vw-store-faq,.vw-store-collection[data-tone="rose"]) :is(p,.vw-store-eyebrow,small) { color:#3e5068 }
+body .vwa-mobile-nav { background:#fafbfd !important; border-color:var(--mm-border) !important }
+body .vwa-mobile-nav__item { color:var(--mm-muted) !important }
+body .vwa-mobile-nav__item:is(.is-active,[aria-current="page"]) { background:var(--mm-leaf) !important; color:var(--mm-ink) !important }
+body .mm-advisor {
+  --mm-ink:#303953;
+  --mm-muted:#495a71;
+  --mm-line:#d6e1eb;
+  --mm-surface:#fff;
+  --mm-pale:#edf3fa;
+  --mm-accent:var(--mm-leaf);
+}
+.mm-home .vw-store-collection[data-tone="ink"] .vw-store-button--light { background:var(--mm-leaf); color:var(--mm-ink) !important }
+
+.mm-advisor .mm-advisor__header,
+.mm-advisor .mm-advisor__submit { background:var(--mm-ink) }
+.mm-advisor .mm-advisor__submit:hover:not(:disabled) { background:#355f91 }
+.mm-advisor .mm-advisor__visual::after { background:linear-gradient(to left,var(--mm-ink),transparent 62%),linear-gradient(to top,#30395399,transparent 45%) }
+@container (max-width:600px) {
+  .mm-advisor .mm-advisor__visual::after { background:linear-gradient(to bottom,var(--mm-ink),transparent 72%) }
+}
+body .vw-commerce, body.vw-commerce {
+  --vw-accent:var(--mm-ink);
+  --vw-ink:var(--mm-ink);
+  --vw-muted:var(--mm-muted);
+  --vw-border:var(--mm-border);
+  --vw-soft:#e4eef7;
+  --wp--preset--color--primary:var(--mm-ink);
+  background:#fafbfd;
+}
+.vw-commerce .vw-catalog .vw-catalog-total { background:var(--mm-leaf); border-color:var(--mm-leaf) }
+.vw-commerce .vw-price-slider input::-webkit-slider-thumb { background:var(--mm-ink); box-shadow:0 0 0 1px var(--mm-ink) }
+.vw-commerce .vw-price-slider input::-moz-range-thumb { background:var(--mm-ink); box-shadow:0 0 0 1px var(--mm-ink) }
+.vw-commerce .vw-filter-switches label input:checked + i { background:var(--mm-ink) }

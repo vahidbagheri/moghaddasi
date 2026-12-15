@@ -1,8 +1,8 @@
 // Shared storefront cards, layered over the parent's WooCommerce layout and hooks.
 :is(.woocommerce ul.products, ul.products, ul.vw-product-grid, .cn-search-grid) .product.vw-product-card.mm-catalog-card {
-  --mm-card-ink: #203b30;
-  --mm-card-accent: #1d4739;
-  --mm-card-gold: #77562f;
+  --mm-card-ink: #303953;
+  --mm-card-accent: #303953;
+  --mm-card-gold: #355f91;
   --mm-card-trim: 7px;
   --mm-card-inset: 13px;
   position: relative;
@@ -16,14 +16,14 @@
   list-style: none;
   color: var(--mm-card-ink);
   text-align: start;
-  background: linear-gradient(160deg, #fffdfa, #fffefa 55%, #f9f8f1);
+  background: linear-gradient(160deg, #ffffff, #ffffff 55%, #edf3fa);
   border: 1px solid #e3dccd;
   border-radius: 21px;
   box-shadow: 0 2px 6px #372b1808, 0 10px 24px #372b1807;
   transition: transform .34s cubic-bezier(.2, .7, .3, 1), border-color .25s, box-shadow .34s;
 
   &:focus-within {
-    border-color: #9c8058;
+    border-color: #6199ce;
     box-shadow: 0 8px 26px #47351e1a;
   }
 
@@ -103,7 +103,7 @@
       flex: 0 0 13px;
       inline-size: 13px;
       block-size: 1px;
-      background: #9d7d4d;
+      background: #6199ce;
       content: '';
     }
   }
@@ -152,8 +152,8 @@
     padding: 4px 8px;
     border: 1px solid #e5d8c0;
     border-radius: 7px;
-    background: #f7f0e2;
-    color: #674b2c;
+    background: #dff3d9;
+    color: #303953;
     font-size: 11px;
     font-weight: 665;
     line-height: 1.45;
@@ -164,7 +164,7 @@
       inline-size: 5px;
       block-size: 5px;
       border-radius: 50%;
-      background: #966a36;
+      background: #42623d;
       content: '';
     }
   }
@@ -198,7 +198,7 @@
     overflow-wrap: anywhere;
     transition: background-color .22s, color .22s, border-color .22s;
 
-    &:hover { background-color: #2b5948; }
+    &:hover { background-color: #355f91; }
 
     svg {
       inline-size: 17px;
@@ -214,12 +214,12 @@
   }
 
   &.vw-product-card--icon > .vw-product-card__buy--options:not(.mm-catalog-card__enroll) {
-    border-color: #dfd7c6;
-    background-color: #f7f3e8;
+    border-color: #b6cfe3;
+    background-color: #edf3fa;
     color: var(--mm-card-accent);
 
-    svg { color: #866235; }
-    &:hover { border-color: #c3ae88; background-color: #efe7d5; }
+    svg { color: #355f91; }
+    &:hover { border-color: #c3ae88; background-color: #c3eab6; }
   }
 
   .vw-product-card__buy > .mm-catalog-card__action-label { min-inline-size: 0; }
