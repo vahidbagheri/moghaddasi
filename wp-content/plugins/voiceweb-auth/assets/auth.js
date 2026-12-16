@@ -4,7 +4,6 @@
   if (!config) return;
   var text = config.strings;
   var sessionPromise = null;
-  var otpController = null;
   var instances = [];
   var stages = { sms: 'phone', email: 'email', google: 'google', password: 'password' };
   var numberFormat = new Intl.NumberFormat(config.locale, { useGrouping: false });
@@ -53,9 +52,6 @@
     }
     return data;
   }
-  function stopOtp() {
-    if (otpController) { otpController.abort(); otpController = null; }
-  }
   function goToAccount(url, replace) {
     var target = new URL(url || config.accountUrl, window.location.href);
     target.searchParams.delete('vwa_error'); target.searchParams.delete('vwa_google_link'); target.searchParams.delete('vwa_google_callback');
@@ -81,6 +77,8 @@
     this.mobile = '';
     this.cooldownUntil = 0;
     this.lastCode = '';
+    this.codeTimer = null;
+    this.otpController = null;
     this.redirect = config.returnUrl;
     this.opener = null;
     this.inertSiblings = [];
@@ -133,16 +131,18 @@
     if (input) { input.setAttribute('aria-invalid', 'true'); if (this.visible()) input.focus(); }
   };
   Form.prototype.stageTo = function (stage) {
+    if (stage !== 'code') this.stopOtp();
     this.stage = stage;
+    this.root.dataset.vwaStage = stage;
     this.feedback('');
     this.forms.forEach(function (form) { form.hidden = form.dataset.vwaForm !== stage; });
     var titles = { phone: 'login_title', email: 'email_title', google: 'google_title', code: 'code_title', register: 'register_title', password: 'password_title' };
-    var descriptions = { phone: text.phone_intro, email: text.email_intro, google: text.google_intro, code: this.channel === 'email' ? text.email_code_intro.replace('%s', this.email) : text.code_intro.replace('%s', formatted(this.mobile)), register: text.register_intro, password: '' };
+    var descriptions = { phone: text.phone_intro, email: text.email_intro, google: text.google_intro, code: this.channel === 'email' ? text.email_code_intro.replace('%s', this.email) : text.code_intro, register: text.register_intro, password: '' };
     this.root.querySelector('[data-vwa-title]').textContent = text[titles[stage]];
     this.root.querySelector('[data-vwa-description]').textContent = descriptions[stage];
     this.root.querySelector('[data-vwa-description]').hidden = !descriptions[stage];
     this.root.querySelector('[data-vwa-back]').hidden = stage !== 'code' && stage !== 'register';
-    this.root.querySelector('[data-vwa-remember-wrap]').hidden = stage === 'phone' || stage === 'email';
+    this.root.querySelector('[data-vwa-remember-wrap]').hidden = stage === 'email';
     var method = stage === 'phone' ? 'sms' : stage === 'code' || stage === 'register' ? this.channel : stage;
     this.root.querySelectorAll('[data-vwa-method]').forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.vwaMethod === method)); });
     this.root.querySelector('[data-vwa-edit-label]').textContent = this.channel === 'email' ? text.edit_email : text.edit_phone;
@@ -154,7 +154,6 @@
         if (field) field.focus();
       });
     }
-    if (stage !== 'code') stopOtp();
   };
   Form.prototype.pending = function (value) {
     this.busy = value;
@@ -192,26 +191,24 @@
     }
     if (error.code === 'vwa_invalid_code' && input) input.select();
   };
-  Form.prototype.webOtp = function () {
-    stopOtp();
-    if (!('OTPCredential' in window) || !window.isSecureContext || !navigator.credentials) return;
-    var self = this;
-    otpController = new AbortController();
-    var controller = otpController;
-    window.setTimeout(function () { controller.abort(); }, (config.otpSeconds || 300) * 1000);
-    navigator.credentials.get({ otp: { transport: ['sms'] }, signal: controller.signal }).then(function (credential) {
-      if (!credential || !self.visible()) return;
-      // The SMS may arrive before the send request finishes. Wait for its challenge.
-      function applyCode() {
-        if (!self.visible() || controller.signal.aborted) return;
-        if (self.busy) { window.setTimeout(applyCode, 100); return; }
-        if (self.stage !== 'code') return;
-        var input = self.form('code').elements.code;
-        input.value = digits(credential.code).slice(0, 6);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      applyCode();
-    }).catch(function () { /* Manual entry and keyboard autofill remain available. */ });
+  Form.prototype.stopOtp = function () {
+    window.clearTimeout(this.codeTimer);
+    if (this.otpController) { this.otpController.abort(); this.otpController = null; }
+  };
+  Form.prototype.canVerify = function () {
+    return this.visible() && !this.root.closest('[inert]') && !this.busy && this.stage === 'code' && !this.form('code').hidden && !!this.challenge;
+  };
+  Form.prototype.webOtp = async function () {
+    if (!('OTPCredential' in window) || !window.isSecureContext || !navigator.credentials || !window.AbortController) return;
+    var controller = new AbortController();
+    this.otpController = controller;
+    var timeout = window.setTimeout(function () { controller.abort(); }, (config.otpSeconds || 300) * 1000);
+    try {
+      var credential = await navigator.credentials.get({ otp: { transport: ['sms'] }, signal: controller.signal });
+      var code = credential && digits(credential.code);
+      if (/^\d{6}$/.test(code)) return { code: code, signal: controller.signal };
+    } catch (error) { /* Manual entry and keyboard autofill remain available. */ }
+    finally { window.clearTimeout(timeout); }
   };
   Form.prototype.send = async function (resend) {
     if (this.busy || (resend && Date.now() < this.cooldownUntil)) return;
@@ -221,9 +218,10 @@
     var mobile = phone(this.form('phone').elements.phone.value);
     if (emailMode && (!email || !emailInput.validity.valid)) { this.feedback(text.invalid_email, emailInput); return; }
     if (!emailMode && !/^09\d{9}$/.test(mobile)) { this.feedback(text.invalid_phone, this.form('phone').elements.phone); return; }
+    this.stopOtp();
     this.feedback(''); this.pending(true);
-    // Start listening before sending the SMS, as required by WebOTP.
-    if (!emailMode) this.webOtp();
+    // Listen before sending, but only apply an early SMS after its challenge is active.
+    var otp = emailMode ? null : this.webOtp();
     try {
       var data = await request(emailMode ? 'request-email-code' : 'request-code', emailMode ? { email: email, google_proof: this.googleProof } : { phone: mobile });
       if (emailMode) this.email = data.email; else this.mobile = data.phone;
@@ -234,8 +232,16 @@
       this.cooldownUntil = Date.now() + data.resend_after * 1000;
       this.cooldowns[this.channel] = this.cooldownUntil;
       this.stageTo('code');
-    } catch (error) { stopOtp(); this.error(error); }
+    } catch (error) { this.stopOtp(); this.error(error); return; }
     finally { this.pending(false); }
+    if (otp) {
+      var received = await otp;
+      if (!received || received.signal.aborted || !this.canVerify()) return;
+      var input = this.form('code').elements.code;
+      if (input.value.length === 6) return;
+      input.value = received.code;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   };
   Form.prototype.authenticate = async function (form) {
     if (this.busy) return;
@@ -243,9 +249,11 @@
     var body = { remember: this.root.querySelector('[data-vwa-remember]').checked, redirect_to: this.redirect };
     var route;
     if (stage === 'code') {
+      if (!this.canVerify()) return;
       body.challenge = this.challenge;
       body.code = digits(form.elements.code.value).replace(/\s/g, '');
       if (!/^\d{6}$/.test(body.code)) { this.feedback(text.invalid_code, form.elements.code); return; }
+      this.stopOtp();
       this.lastCode = body.code;
       route = this.channel === 'email' ? 'verify-email-code' : 'verify-code';
     } else if (stage === 'google') {
@@ -273,7 +281,7 @@
         this.verified = true;
         this.stageTo('register');
       } else if (data.authenticated) {
-        stopOtp();
+        this.stopOtp();
         sessionPromise = null;
         this.forms.forEach(function (item) { item.hidden = true; });
         this.root.querySelector('[data-vwa-remember-wrap]').hidden = true;
@@ -283,7 +291,7 @@
         this.root.querySelector('[data-vwa-success]').hidden = false;
         this.root.querySelector('[data-vwa-title]').textContent = text.account;
         this.root.dispatchEvent(new CustomEvent('voiceweb:authenticated', { bubbles: true }));
-        window.setTimeout(function () { goToAccount(data.redirect || config.accountUrl); }, 800);
+        window.setTimeout(function () { goToAccount(data.redirect || config.accountUrl); }, route === 'verify-code' ? 300 : 800);
       }
     } catch (error) { this.error(error); }
     finally { this.pending(false); }
@@ -297,6 +305,7 @@
     button.setAttribute('aria-live', 'off');
   };
   Form.prototype.open = async function (opener) {
+    instances.forEach(function (form) { if (form.root.dataset.vwaMode === 'inline') form.stopOtp(); });
     this.opener = opener;
     this.redirect = opener && opener.dataset.vwaRedirect || (this.googleProof ? this.redirect : config.returnUrl);
     this.root.hidden = false;
@@ -320,7 +329,7 @@
   Form.prototype.close = function () {
     if (this.root.dataset.vwaMode !== 'modal') return;
     this.root.hidden = true;
-    stopOtp();
+    this.stopOtp();
     document.body.classList.remove('vwa-auth-open');
     document.body.style.removeProperty('--vwa-scroll-y');
     this.inertSiblings.forEach(function (state) {
@@ -353,11 +362,35 @@
       });
     });
     var codeInput = this.form('code').elements.code;
-    codeInput.addEventListener('input', function () {
-      codeInput.value = digits(codeInput.value).replace(/[^0-9]/g, '').slice(0, 6);
-      if (codeInput.value.length === 6 && codeInput.value !== self.lastCode && !self.busy) {
-        window.setTimeout(function () { if (self.stage === 'code' && codeInput.value.length === 6 && codeInput.value !== self.lastCode) self.authenticate(self.form('code')); }, 200);
+    function checkCode() {
+      window.clearTimeout(self.codeTimer);
+      var code = digits(codeInput.value).replace(/\D/g, '');
+      if (codeInput.value !== code) codeInput.value = code;
+      if (!self.canVerify() || code === self.lastCode) return;
+      if (codeInput.hasAttribute('aria-invalid')) self.feedback('');
+      if (code.length !== 6) return;
+      self.codeTimer = window.setTimeout(function () {
+        if (codeInput.value === code && code !== self.lastCode && self.canVerify()) self.authenticate(self.form('code'));
+      }, 150);
+    }
+    codeInput.addEventListener('input', checkCode);
+    codeInput.addEventListener('change', checkCode);
+    codeInput.addEventListener('paste', function (event) {
+      if (!event.clipboardData || !self.canVerify()) return;
+      // Normalize before maxlength truncates a formatted code, even when replacing a partial one.
+      var pasted = digits(event.clipboardData.getData('text')).trim();
+      var sms = pasted.match(/(?:^|\n)@([^\s]+) #(\d{6})$/);
+      if (self.channel === 'sms' && sms && sms[1] === window.location.hostname) pasted = sms[2];
+      pasted = pasted.replace(/[\s\u200e\u200f-]/g, '');
+      if (/^\d{1,5}$/.test(pasted)) return;
+      event.preventDefault();
+      if (!/^\d{6}$/.test(pasted)) {
+        window.clearTimeout(self.codeTimer);
+        self.feedback(text.invalid_code, codeInput);
+        return;
       }
+      codeInput.value = pasted;
+      checkCode();
     });
     this.form('register').elements.password.addEventListener('input', function (event) {
       var value = event.target.value;
@@ -413,7 +446,7 @@
   viewport();
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', viewport); window.visualViewport.addEventListener('scroll', viewport); }
   window.addEventListener('resize', viewport);
-  window.addEventListener('pagehide', stopOtp);
+  window.addEventListener('pagehide', function () { instances.forEach(function (form) { form.stopOtp(); }); });
   window.addEventListener('pageshow', function (event) {
     if (!event.persisted || !instances.length) return;
     session(true).then(function (data) { if (data.logged_in) goToAccount(data.account_url, true); }).catch(function () { /* The visible form can retry normally. */ });

@@ -139,6 +139,16 @@ body.vwa-auth-open { overflow: hidden !important; position: fixed; top: var(--vw
   .vwa-brand-icon { width: 54px; height: 54px; margin-bottom: 10px; border-radius: 17px; }
   .vwa-brand-icon svg { width: 28px; height: 28px; }
   .vwa-root .vwa-description { margin-bottom: 20px; }
+  .vwa-keyboard-open .vwa-modal .vwa-brand-icon,
+  .vwa-keyboard-open .vwa-modal .vwa-brand-name,
+  .vwa-root[data-vwa-stage="code"] .vwa-brand-icon,
+  .vwa-root[data-vwa-stage="code"] .vwa-methods { display: none; }
+  .vwa-root[data-vwa-stage="code"] .vwa-description { margin-bottom: 12px; }
+  .vwa-root[data-vwa-stage="code"] .vwa-form { gap: 7px; }
+  .vwa-root[data-vwa-stage="code"] .vwa-phone-chip { min-height: 44px; margin: 0 0 4px; }
+  .vwa-root[data-vwa-stage="code"] .vwa-primary { margin-top: 5px; }
+  .vwa-root .vwa-code-input { letter-spacing: min(.45em, 2.6vw); padding-left: calc(15px + min(.45em, 2.6vw)); }
+  .vwa-root .vwa-remember { min-height: 44px; margin-top: 4px; font-size: 12px; }
   .vwa-inline { margin-block: 20px; }
   .vwa-inline .vwa-panel { padding: 22px; }
 }

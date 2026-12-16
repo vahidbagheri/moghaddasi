@@ -1,0 +1,1 @@
+2026-12-16T05:58:22+00:00 INFO Email "customer_completed_order" for order #227 sent CONTEXT: {"email_type":"customer_completed_order","status":"sent","recipient":"academy_admin","order":227}

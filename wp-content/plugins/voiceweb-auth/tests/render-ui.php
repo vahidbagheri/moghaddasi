@@ -16,7 +16,7 @@ $scenario = $argv[1] ?? 'sms';
 $order = array( $scenario === 'pending' ? 'google' : $scenario, 'sms', 'email', 'google', 'password' );
 $enabled = $scenario === 'password-only' ? array( 'password' ) : array( 'sms', 'email', 'google', 'password' );
 add_filter( 'pre_option_voiceweb_auth_settings', static fn() => array( 'enabled_methods' => $enabled, 'method_order' => array_values( array_unique( $order ) ) ) );
-$config = array( 'api' => 'http://voiceweb-auth.test/api/', 'accountUrl' => 'http://voiceweb-auth.test/account/', 'returnUrl' => 'http://voiceweb-auth.test/return/', 'loginPath' => '/wp-login.php', 'locale' => 'fa-IR', 'strings' => Text::all(), 'methods' => Settings::methods() );
+$config = array( 'api' => '/api/', 'accountUrl' => 'http://voiceweb-auth.test/account/', 'returnUrl' => 'http://voiceweb-auth.test/return/', 'loginPath' => '/wp-login.php', 'locale' => 'fa-IR', 'strings' => Text::all(), 'methods' => Settings::methods() );
 if ( in_array( $scenario, array( 'pending', 'pending-modal' ), true ) ) { $config['googlePending'] = array( 'email' => 'test@example.com', 'proof' => str_repeat( 'a', 64 ), 'remember' => false, 'redirect' => 'http://voiceweb-auth.test/custom/' ); }
 ?><!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VoiceWeb Auth UI fixture</title><style>body{margin:0;padding:20px;background:#f5f7fa;font-family:Tahoma,sans-serif}<?php echo file_get_contents( Plugin::path( 'assets/auth.css' ) ); ?></style><body>
 <?php

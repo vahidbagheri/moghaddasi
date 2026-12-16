@@ -1,5 +1,26 @@
 # راهبرد تست، شواهد موجود و موارد بررسی‌نشده
 
+## ورود پیامکی در موبایل
+
+در ۱۶ دسامبر ۲۰۲۶ روی وردپرس محلی، ۳۲ بررسی تنظیمات و درگاه پیامک، ۹۱ بررسی احراز هویت، ۸ سناریوی موبایل و ۹ سناریوی سایر روش‌های ورود موفق بود. مرورگر Chromium در دو مجموعه خطای جاوااسکریپت گزارش نکرد. آزمون موبایل از فرم واقعی افزونه با پاسخ‌های شبیه‌سازی‌شده استفاده می‌کند و فضای قابل مشاهدهٔ ۳۷۵ در ۴۰۰ پیکسل را هنگام باز بودن کیبورد می‌سنجد.
+
+در یک بررسی جداگانه روی صفحهٔ اصلی قالب محلی، با شبیه‌سازی پاسخ‌های ورود، کادر کد و دکمهٔ تأیید بالای کیبورد دیده شدند. رقم ششم فقط یک درخواست تأیید فرستاد و مرورگر به مقصد آزمایشی رفت.
+
+برای تکرار روی نصب آزمایشی، در پوشهٔ `wp-content/plugins/voiceweb-auth` فرمان‌های زیر را اجرا کنید. `VOICEWEB_MYSQL_PORT` را به پورت همان نصب تغییر دهید. برای مرورگر به Node و Playwright با Chromium نیاز دارید. در صورت نصب خارج از پروژه، مسیر ماژول و فایل اجرایی را با `VOICEWEB_PLAYWRIGHT_PATH` و `VOICEWEB_BROWSER_EXECUTABLE` مشخص کنید. آزمون `regression.php` حساب‌های آزمایشی می‌سازد و پس از اجرا پاک می‌کند.
+
+```powershell
+$env:VOICEWEB_MYSQL_PORT = '10137'
+$env:VOICEWEB_AUTH_TEST_HOST = 'moghaddasi-main.local'
+php -d "mysqli.default_port=$env:VOICEWEB_MYSQL_PORT" tests/sms-gateways.php
+php -d "mysqli.default_port=$env:VOICEWEB_MYSQL_PORT" tests/regression.php
+node tests/mobile-otp.cjs
+node tests/login-methods-browser.cjs
+```
+
+ارسال زنده، تأیید الگو و پیشنهاد کد روی گوشی واقعی آزمایش نشده‌اند. برای بررسی آن‌ها از [راهنمای کاوه‌نگار](KAVENEGAR-SMS.fa.md) استفاده کنید. برای بازگرداندن رابط، نسخهٔ قبلی `assets/auth.js`، `assets/auth.css` و `includes/class-text.php` افزونه را با هم برگردانید و کش صفحات و فایل‌ها را پاک کنید. این تغییر مهاجرت دیتابیس ندارد.
+
+## آزمون‌های نسخه‌های قبلی
+
 **۱.۸.۱:** ۴۶ بررسی آفلاین `tests/support-switch-unit.php` موفق؛ سازگاری کلاس نشست با فایل واقعی Woo بسته تأیید شد؛ تست HTTP/cookie، WordPress/DB و مرورگر انجام نشده. [سناریوهای staging](SUPPORT-SWITCH-v1.8.1.fa.md).
 
 **شواهد ۱.۸.۰:** `tests/digital-checkout-unit.php` (۱۰)، `tests/support-unit.php` (۱۴)، admin-save (۴۰)، bundle (۶۸)، commerce (۵۱) و license-policy موفق در CLI. advisor به علت نبود mbstring اجرا نشد. WordPress/DB/API/مرورگر و درگاه زنده در دسترس نبودند. سناریوهای staging در [مستند نسخه ۱.۸.۰](SPOTPLAYER-SUPPORT-v1.8.fa.md).
