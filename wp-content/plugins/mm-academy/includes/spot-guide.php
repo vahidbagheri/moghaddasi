@@ -67,7 +67,7 @@ function mm_academy_spot_guide(): void {
 			<ol>
 				<li>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-settings#mm-replacement-settings' ) ); ?>">تنظیمات تعویض دستگاه</a> ثبت درخواست را فعال کنید. تعداد دستگاه رایگان، فاصلهٔ پس از تکمیل، حداکثر دستگاه در درخواست و هزینهٔ هر ارز را تعیین کنید. استثنای تعداد رایگان یا فاصله را در پروفایل دانشجو تنظیم کنید.</li>
 				<li>دانشجو در حساب خود «مدیریت دستگاه‌ها» را باز می‌کند، تعداد دستگاه و دلیل تعویض را وارد می‌کند و وضعیت را همان‌جا می‌بیند. در صورت الزام شمارهٔ تأییدشده، ابتدا تأیید حساب VoiceWeb Auth لازم است.</li>
-				<li>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-replacements' ) ); ?>">آکادمی مقدسی ← تعویض دستگاه‌ها</a> «شروع بررسی» و سپس «تأیید درخواست» را بزنید. اگر هزینه‌ای ثبت شده، پس از پرداخت فاکتور ووکامرس مرحلهٔ لغو باز می‌شود.</li>
+				<li>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy&filter=devices' ) ); ?>">پشتیبانی دانشجویان ← تعویض دستگاه</a> ردیف دانشجو را باز کنید و «شروع بررسی» و سپس «تأیید درخواست» را بزنید. اگر هزینه‌ای ثبت شده، پس از پرداخت فاکتور ووکامرس مرحلهٔ لغو باز می‌شود.</li>
 				<li>شناسهٔ همان لایسنس را در پنل مدرس پیدا کنید. دکمهٔ «+» کنار آن را بزنید و دستگاه‌های قبلی را با اطلاعات درخواست شناسایی کنید. برای هر دستگاه روی لغو بزنید.</li>
 				<li>نارنجی یعنی لغو در انتظار اتصال دستگاه است. تنها پس از قرمز شدن هر دستگاه، مرجع ثابت و سیستم‌عامل آن را در وردپرس وارد کنید. ظرفیت فعلی همان لایسنس را در پنل تطبیق دهید و تأیید لغو قطعی را ثبت کنید. اگر دستگاه هنوز آفلاین است، درخواست را باز بگذارید.</li>
 				<li>وردپرس ظرفیت تجمعی همان کلید را ویرایش می‌کند. وقتی دو دستگاه از ظرفیت دو دستگاه قطعی لغو شده باشند، ظرفیت تجمعی می‌تواند به چهار برسد و ظرفیت مجاز معتبر همان دو دستگاه می‌ماند. سهمیهٔ جایگزین به پلتفرم دستگاه لغوشده تعلق دارد. برای پلتفرم دیگر، باید در سقف خریداری‌شدهٔ آن ظرفیت خالی باشد.</li>
@@ -105,7 +105,7 @@ function mm_academy_spot_guide(): void {
 		</section>
 
 		<section id="mm-guide-operations"><h2>۵. پشتیبانی، خطای صدور و بازپرداخت</h2>
-			<p>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ); ?>">آکادمی مقدسی ← مرکز اسپات‌پلیر ← لایسنس‌ها و دسترسی</a> وضعیت فعال‌سازی، آخرین خطا، تلاش مجدد و پیوند امن کلید موجود مشخص است.</p>
+			<p>در <a href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy' ) ); ?>">آکادمی مقدسی ← پشتیبانی دانشجویان</a> با نام، موبایل یا شمارهٔ سفارش دانشجو را پیدا کنید. «بررسی» را بزنید و در «دوره‌ها و لایسنس‌ها» وضعیت هر دوره، آخرین خطا، امکان تلاش مجدد و اتصال لایسنس موجود را ببینید. پاسخ دانشجو در «درخواست‌های لایسنس» ثبت می‌شود. از «گزارش‌ها و بایگانی» می‌توانید سوابق همهٔ دانشجویان را بررسی کنید.</p>
 			<ul>
 				<li><strong>needs_configuration:</strong> کلید API، شناسه دوره یا شماره محتوای واقعی کامل نشده است.</li>
 				<li><strong>pending / syncing:</strong> همگام‌سازی در صف یا در حال اجراست. اگر صف پردازش WordPress Cron متوقف است، ابتدا آن را بررسی کنید.</li>
@@ -179,7 +179,9 @@ function mm_academy_order_admin_box( $object ): void {
 		}
 		if ( ! $course_found ) { echo '<p>این سفارش خرید آموزشی ندارد.</p>'; }
 	}
-	echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access' ) ) . '">مشاهدهٔ وضعیت لایسنس‌ها</a></p></div>';
+	$student = (int) $order->get_customer_id();
+	$url = $student ? admin_url( 'admin.php?page=mm-academy&student=' . $student . '&section=licenses#mm-student-' . $student ) : admin_url( 'admin.php?page=mm-academy' );
+	echo '<p><a href="' . esc_url( $url ) . '">پشتیبانی دانشجو و وضعیت لایسنس‌ها</a></p></div>';
 }
 
 function mm_academy_order_license_status( WC_Order $order, array $purchase ): void {
@@ -197,7 +199,9 @@ function mm_academy_order_license_status( WC_Order $order, array $purchase ): vo
 	foreach ( $scopes as $scope ) {
 		$row = $licenses[ $scope ] ?? null;
 		if ( $row ) {
-			echo '<li><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-access&license_id=' . (int) $row['id'] ) ) . '">' . esc_html( 'وضعیت لایسنس · ' . mm_academy_event_state( $row['state'] ) ) . '</a></li>';
+			$student = (int) $order->get_customer_id();
+			$url = admin_url( 'admin.php?page=mm-academy&student=' . $student . '&section=licenses&record=' . (int) $row['id'] . '#mm-student-' . $student );
+			echo '<li><a href="' . esc_url( $url ) . '">' . esc_html( 'وضعیت لایسنس · ' . mm_academy_event_state( $row['state'] ) ) . '</a></li>';
 		} else {
 			echo '<li>رکورد لایسنس پیدا نشد. از کادر عملیات سفارش «تطبیق مجدد سفارش آکادمی» را انتخاب کنید.</li>';
 		}

@@ -82,6 +82,7 @@ add_action( 'admin_post_mm_spot_support_manage', static function () {
     $id = absint( $_POST['ticket_id'] ?? 0 ); check_admin_referer( 'mm_spot_ticket_' . $id );
     $result = mm_academy_support_transition( $id, sanitize_key( mm_academy_replacement_input( 'operation' ) ), mm_academy_replacement_input( 'reply' ) );
     if ( is_wp_error( $result ) ) { wp_die( esc_html( $result->get_error_message() ), '', array( 'response'=>409, 'back_link'=>true ) ); }
+    if ( function_exists( 'mm_academy_desk_return' ) ) { mm_academy_desk_return( 'tickets' ); }
     wp_safe_redirect( mm_academy_spot_url( 'support', array( 'ticket_id'=>$id, 'saved'=>1 ) ) ); exit;
 } );
 function mm_academy_support_student_status( array $license ): void {
@@ -91,16 +92,15 @@ function mm_academy_support_student_status( array $license ): void {
     if ( ! $row ) { return; }
     echo '<p class="mm-device-notice" role="status">درخواست پشتیبانی #' . (int) $row['id'] . ' — ' . esc_html( mm_academy_support_states()[$row['state']] ?? $row['state'] ) . ( $row['reply'] ? ' — ' . esc_html( $row['reply'] ) : '' ) . '</p>';
 }
-function mm_academy_spot_tabs(): array {
-    return array( 'spot'=>'نمای کلی', 'support'=>'درخواست لایسنس', 'access'=>'لایسنس‌ها و دسترسی', 'replacements'=>'تعویض دستگاه', 'activations'=>'ظرفیت اضافه', 'history'=>'تاریخچه', 'settings'=>'تنظیمات', 'spot-guide'=>'راهنما' ) + ( mm_academy_switch_operator( wp_get_current_user() ) ? array( 'customers'=>'حساب دانشجویان' ) : array() );
-}
 function mm_academy_spot_url( string $tab = 'spot', array $args = array() ): string {
     return add_query_arg( array_merge( array( 'page'=>'mm-academy-' . $tab ), $args ), admin_url( 'admin.php' ) );
 }
 function mm_academy_spot_header( string $active ): void {
-    echo '<div class="mm-spot-shell" dir="rtl"><div class="mm-spot-top"><div><span>آکادمی مقدسی / مرکز عملیات</span><h2>مرکز پشتیبانی اسپات‌پلیر</h2><p>مدیریت درخواست‌ها، دسترسی، دستگاه و سوابق در یک مسیر</p></div><a class="button" href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل رسمی مدرس ↗</a></div><nav class="mm-spot-nav" aria-label="مرکز پشتیبانی">';
-    foreach ( mm_academy_spot_tabs() as $tab=>$label ) { echo '<a class="' . ( $tab === $active ? 'is-active' : '' ) . '"' . ( $tab === $active ? ' aria-current="page"' : '' ) . ' href="' . esc_url( mm_academy_spot_url( $tab ) ) . '">' . esc_html( $label ) . '</a>'; }
-    echo '</nav></div>';
+    echo '<nav class="mm-spot-nav" aria-label="پشتیبانی"><a class="is-active" href="' . esc_url( admin_url( 'admin.php?page=mm-academy' ) ) . '">بازگشت به جدول دانشجویان</a>';
+    if ( ! in_array( $active, array( 'settings', 'spot-guide' ), true ) ) {
+        echo '<a href="https://panel.spotplayer.ir/" target="_blank" rel="noopener noreferrer">پنل اسپات‌پلیر ↗</a>';
+    }
+    echo '</nav>';
 }
 add_action( 'admin_menu', static function () {
     add_submenu_page( 'mm-academy', 'مرکز اسپات‌پلیر', 'مرکز اسپات‌پلیر', 'manage_woocommerce', 'mm-academy-spot', 'mm_academy_spot_dashboard', 1 );
@@ -111,7 +111,6 @@ add_action( 'admin_menu', static function () {
 add_action( 'admin_enqueue_scripts', static function ( $hook ) {
     if ( strpos( $hook, 'mm-academy' ) !== false ) { wp_enqueue_style( 'mm-academy-spot-admin', MM_ACADEMY_URL . 'assets/spot-admin.css', array(), MM_ACADEMY_VERSION ); }
 } );
-add_action( 'mm_academy_admin_dashboard', static function () { echo '<p><a class="button button-primary" href="' . esc_url( mm_academy_spot_url() ) . '">ورود به مرکز پشتیبانی اسپات‌پلیر</a></p>'; }, 1 );
 function mm_academy_spot_arg( string $key ): string { return isset( $_GET[$key] ) && is_string( $_GET[$key] ) ? sanitize_text_field( wp_unslash( $_GET[$key] ) ) : ''; }
 function mm_academy_spot_page_number(): int { return max( 1, min( 100000, absint( mm_academy_spot_arg( 'paged' ) ) ) ); }
 function mm_academy_spot_pager( string $tab, int $page, int $count, int $limit, array $args = array() ): void {
@@ -149,17 +148,84 @@ function mm_academy_support_page(): void {
     echo '<h1>درخواست‌های بررسی لایسنس</h1><p>این درخواست به‌تنهایی کلید جدید یا دستگاه اضافه ایجاد نمی‌کند.</p>'; if (mm_academy_spot_arg('saved')) { echo '<div class="notice notice-success"><p>وضعیت ذخیره شد.</p></div>'; }
     echo '<form class="mm-spot-filter" method="get"><input type="hidden" name="page" value="mm-academy-support"><input type="hidden" name="license_id" value="'.(int)$lid.'"><label>جستجو <input name="q" value="'.esc_attr($q).'" placeholder="شماره، دانشجو، ایمیل"></label><label>وضعیت <select name="state"><option value="">همه</option>'; foreach($states as $k=>$v){echo '<option value="'.esc_attr($k).'" '.selected($state,$k,false).'>'.esc_html($v).'</option>';} echo '</select></label><button class="button">جستجو</button><a href="'.esc_url(mm_academy_spot_url('support')).'">پاک کردن فیلتر</a></form>';
     if (!$rows) { echo '<p>درخواستی پیدا نشد.</p>'; }
-    foreach ((array)$rows as $r) {
-        $license=mm_academy_support_license((int)$r['user_id'],(int)$r['course_id'],$r['license_scope']);
-        echo '<article class="mm-spot-panel"><div class="mm-spot-cardhead"><div><small>درخواست #'.(int)$r['id'].' · '.esc_html(get_date_from_gmt($r['created_at'])).'</small><h2>'.esc_html(mm_academy_scoped_title((int)$r['user_id'],(int)$r['course_id'],$r['license_scope'])).'</h2><p>دانشجو: '.esc_html($r['display_name'] ?: '#'.$r['user_id']).'</p></div><strong class="mm-spot-state">'.esc_html($states[$r['state']]??$r['state']).'</strong></div><p>شرح دانشجو: '.esc_html($r['reason'] ?: 'درخواست بررسی مجدد کلید').'</p>';
-        $switch = mm_academy_switch_link((int)$r['user_id'],'ticket',(int)$r['id']); if ($switch) { echo '<p>'.$switch.'</p>'; }
-        if ($license) { echo '<p>وضعیت لایسنس: '.esc_html(mm_academy_event_state($license['state'])).' · <a class="button" href="'.esc_url(mm_academy_spot_url('access',array('license_id'=>$license['id']))).'">پرونده لایسنس و سفارش‌ها</a></p>'; } else { echo '<p>رکورد لایسنس یافت نشد؛ ابتدا سفارش پرداخت‌شده را تطبیق دهید.</p>'; }
-        if ($r['reviewer_id']) { $reviewer=get_userdata($r['reviewer_id']); echo '<p>آخرین اپراتور: '.esc_html($reviewer?$reviewer->display_name:'#'.$r['reviewer_id']).'</p>'; }
-        if ($r['reply']) { echo '<p>پاسخ: '.esc_html($r['reply']).'</p>'; }
-        if (in_array($r['state'],array('new','reviewing'),true)) { echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">'; wp_nonce_field('mm_spot_ticket_'.$r['id']); echo '<input type="hidden" name="action" value="mm_spot_support_manage"><input type="hidden" name="ticket_id" value="'.(int)$r['id'].'">'; if ($r['state']==='new') { echo '<button class="button button-primary" name="operation" value="review">شروع بررسی</button>'; } else { echo '<label>پاسخ قابل مشاهده برای دانشجو<textarea name="reply" rows="3" maxlength="1000" required></textarea></label><p>کلید یا اطلاعات محرمانه را در پاسخ وارد نکنید.</p>'; if ($license && $license['state']==='active' && $license['remote_id'] && $license['license_key']) { echo '<button class="button button-primary" name="operation" value="resolve">ثبت پاسخ و حل‌شده</button> '; } echo '<button class="button" name="operation" value="close">بستن با توضیح</button>'; } echo '</form>'; }
-        echo '</article>';
-    }
+
+    foreach ( (array) $rows as $r ) { mm_academy_support_admin_card( $r ); }
     if (!$id) { mm_academy_spot_pager('support',$page,count((array)$rows),20,array('state'=>$state,'q'=>$q,'license_id'=>$lid)); } echo '</div>';
+}
+
+/** Multiple forms share the nonce field name, but must not duplicate the HTML id. */
+function mm_academy_spot_nonce_field( string $action ): void {
+    echo str_replace( ' id="_wpnonce"', '', wp_nonce_field( $action, '_wpnonce', true, false ) );
+}
+
+function mm_academy_support_admin_card( array $r, bool $desk = false ): void {
+    if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
+    $id = (int) $r['id'];
+    $user_id = (int) $r['user_id'];
+    $course_id = (int) $r['course_id'];
+    $scope = (string) $r['license_scope'];
+    $state = $r['state'];
+    $license = mm_academy_support_license( $user_id, $course_id, $scope );
+    $reviewer = $r['reviewer_id'] ? get_userdata( $r['reviewer_id'] ) : null;
+    $can_resolve = 'reviewing' === $state && $license && 'active' === $license['state']
+        && $license['remote_id'] && $license['license_key'] && mm_academy_owned_sections( $user_id, $course_id, $scope );
+    ?>
+    <article class="<?php echo $desk ? 'mm-desk-record' : 'mm-spot-panel'; ?>">
+        <?php if ( ! $desk ) : ?>
+            <div class="mm-spot-cardhead">
+                <div>
+                    <small>درخواست #<?php echo $id; ?></small>
+                    <h2><?php echo esc_html( mm_academy_scoped_title( $user_id, $course_id, $scope ) ); ?></h2>
+                    <p>دانشجو <?php echo esc_html( $r['display_name'] ?: '#' . $user_id ); ?></p>
+                </div>
+                <strong class="mm-spot-state"><?php echo esc_html( mm_academy_support_states()[ $state ] ?? $state ); ?></strong>
+            </div>
+            <?php $switch = mm_academy_switch_link( $user_id, 'ticket', $id ); if ( $switch ) { echo '<p>' . $switch . '</p>'; } ?>
+        <?php endif; ?>
+        <p class="mm-desk-facts">
+            <span><strong>ثبت درخواست</strong> <?php echo esc_html( get_date_from_gmt( $r['created_at'] ) ); ?></span>
+            <?php if ( $r['reviewer_id'] ) : ?>
+                <span><strong>آخرین بررسی</strong> <?php echo esc_html( $reviewer ? $reviewer->display_name : '#' . $r['reviewer_id'] ); ?></span>
+            <?php endif; ?>
+            <?php if ( $license ) : ?>
+                <span><strong>لایسنس</strong> <?php echo esc_html( mm_academy_event_state( $license['state'] ) ); ?></span>
+                <?php if ( $desk ) : ?>
+                    <?php echo mm_academy_desk_license_link( $user_id, (int) $license['id'] ); ?>
+                <?php else : ?>
+                    <a class="button" href="<?php echo esc_url( mm_academy_spot_url( 'access', array( 'license_id' => $license['id'] ) ) ); ?>">پرونده لایسنس و سفارش‌ها</a>
+                <?php endif; ?>
+            <?php endif; ?>
+        </p>
+        <p><strong>پیام دانشجو</strong><br><?php echo nl2br( esc_html( $r['reason'] ?: 'درخواست بررسی مجدد کلید' ) ); ?></p>
+        <?php if ( $r['reply'] ) : ?>
+            <p><strong>پاسخ پشتیبانی</strong><br><?php echo nl2br( esc_html( $r['reply'] ) ); ?></p>
+        <?php endif; ?>
+        <?php if ( ! $license ) : ?>
+            <p>لایسنس پیدا نشد. ابتدا سفارش پرداخت‌شده را در ووکامرس تطبیق دهید.</p>
+        <?php elseif ( 'reviewing' === $state && ! $can_resolve ) : ?>
+            <p>برای ثبت وضعیت «حل‌شده»، ابتدا دسترسی دانشجو و فعال بودن لایسنس همین دوره را بررسی کنید.</p>
+        <?php endif; ?>
+        <?php if ( in_array( $state, array( 'new', 'reviewing' ), true ) ) : ?>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <?php mm_academy_spot_nonce_field( 'mm_spot_ticket_' . $id ); ?>
+                <input type="hidden" name="action" value="mm_spot_support_manage">
+                <input type="hidden" name="ticket_id" value="<?php echo $id; ?>">
+                <?php if ( 'new' === $state ) : ?>
+                    <button class="button button-primary" name="operation" value="review">شروع بررسی</button>
+                <?php else : ?>
+                    <label>پاسخ به دانشجو<textarea name="reply" rows="3" maxlength="1000" required></textarea></label>
+                    <p class="description">دانشجو این پاسخ را می‌بیند. کلید لایسنس یا اطلاعات محرمانه را در پاسخ ننویسید.</p>
+                    <div class="mm-desk-actions">
+                        <?php if ( $can_resolve ) : ?>
+                            <button class="button button-primary" name="operation" value="resolve">ارسال پاسخ و ثبت حل‌شده</button>
+                        <?php endif; ?>
+                        <button class="button" name="operation" value="close" data-mm-confirm="پاسخ برای دانشجو ثبت و درخواست بسته شود؟">بستن با توضیح</button>
+                    </div>
+                <?php endif; ?>
+            </form>
+        <?php endif; ?>
+    </article>
+    <?php
 }
 function mm_academy_spot_activations(): void {
     if ( ! current_user_can('manage_woocommerce') ) { return; }

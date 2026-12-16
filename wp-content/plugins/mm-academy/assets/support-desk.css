@@ -1,0 +1,307 @@
+/* Academy support is scoped to the main admin screen. */
+.wrap.mm-desk {
+	--ink: #172f39;
+	--muted: #536977;
+	--border: #dce5e8;
+	--accent: #096960;
+	--tint: #e7f6f2;
+	--light: #f5f8fa;
+	font: 400 14px/1.8 MMDesk, Tahoma, sans-serif;
+	color: var(--ink);
+	max-width: 1620px;
+	overflow-wrap: anywhere;
+}
+.mm-desk *, .mm-desk *::before, .mm-desk *::after { box-sizing: border-box }
+.mm-desk [hidden] { display: none !important }
+.mm-desk a { text-decoration: none; color: var(--accent) }
+.mm-desk a:hover { text-decoration: underline; text-underline-offset: 4px }
+.mm-desk :is(a, summary, button):focus-visible {
+	outline: 2px solid #197bb0;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+.mm-desk :is(input, select, textarea, .button) { font-family: inherit }
+.mm-desk .button {
+	border-radius: 7px;
+	background: #fff;
+	color: var(--accent);
+	border-color: #9ebcb8;
+	white-space: normal;
+	padding: 6px 14px;
+	line-height: 1.7;
+	margin: 0;
+	min-height: 36px;
+}
+.mm-desk .button:hover { border-color: var(--accent); color: var(--accent); background: var(--tint) }
+.mm-desk .button-primary { background: var(--accent); color: #fff; border-color: var(--accent) }
+.mm-desk .button-primary:hover { background: #07524a; color: #fff }
+.mm-desk .dashicons { font-size: 17px; width: 17px; height: 17px; vertical-align: middle }
+.mm-desk summary { cursor: pointer }
+.mm-desk-head, .mm-tools, .mm-desk-search, .mm-queues, .mm-desk-footer, .mm-pages,
+.mm-case-nav, .mm-profile, .mm-desk-facts, .mm-desk-fields, .mm-desk-actions, .mm-order {
+	display: flex;
+	align-items: center;
+	gap: 10px 16px;
+	flex-wrap: wrap;
+}
+.mm-desk-head, .mm-desk-footer { justify-content: space-between }
+.mm-desk-head { padding: 14px 0 17px }
+.mm-desk-head h1 { font: 700 23px/1.6 MMDesk, Tahoma, sans-serif; color: var(--ink); padding: 0 }
+.mm-tools { font-size: 13px }
+.mm-reports { position: relative; margin-inline-start: auto }
+.mm-reports summary { font-weight: 500; color: var(--muted); list-style: none }
+.mm-reports summary:hover, .mm-reports[open] summary { color: var(--accent) }
+.mm-reports nav {
+	position: absolute;
+	z-index: 20;
+	inset-inline-end: 0;
+	top: calc(100% + 10px);
+	min-width: 220px;
+	padding: 6px;
+	background: #fff;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	box-shadow: 0 8px 26px #17343e20;
+}
+.mm-reports nav a { display: block; color: var(--ink); border-radius: 6px; padding: 8px 10px }
+.mm-reports nav a:hover { background: var(--light); text-decoration: none }
+.mm-desk-surface {
+	background: #fff;
+	border: 1px solid var(--border);
+	border-radius: 13px;
+	box-shadow: 0 2px 6px #19313b07;
+}
+.mm-desk-search { padding: 19px 20px 8px; gap: 10px }
+.mm-desk-search label { display: flex; position: relative; align-items: center; flex: 1; min-width: 0; max-width: 620px }
+.mm-desk-search .dashicons { position: absolute; right: 13px; color: var(--muted); pointer-events: none; font-size: 20px }
+.mm-desk .mm-desk-search input[type="search"] {
+	background: var(--light);
+	display: block;
+	width: 100%;
+	min-width: 0;
+	margin: 0;
+	min-height: 43px;
+	padding: 6px 41px 6px 12px;
+	border: 1px solid #cbd9de;
+	border-radius: 8px;
+	font-size: 14px;
+	text-align: right;
+}
+.mm-desk .mm-desk-search input:focus { background: white; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+.mm-desk .mm-desk-search input:placeholder-shown { direction: rtl; text-overflow: ellipsis }
+.mm-desk .mm-desk-search .button { min-height: 43px; padding-inline: 24px; font-size: 14px; font-weight: 500 }
+.mm-queues { padding: 0 19px; gap: 0 22px; border-bottom: 1px solid var(--border) }
+.mm-queues a {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 13px 0;
+	color: var(--muted);
+	font-weight: 500;
+	font-size: 13px;
+	border-bottom: 3px solid transparent;
+	margin-bottom: -1px;
+}
+.mm-queues span { padding: 0 7px; min-width: 23px; text-align: center; font-size: 12px; color: #425765; background: #edf2f5; border-radius: 6px }
+.mm-queues a:hover, .mm-queues a[aria-current] { color: var(--accent); text-decoration: none; border-color: var(--accent) }
+.mm-queues a[aria-current] span { background: var(--accent); color: #fff }
+
+/* A single row per student. The expanded case follows its summary inside the same tbody. */
+.mm-students { width: 100%; table-layout: fixed; border-spacing: 0; text-align: right; color: inherit; font-size: 13px }
+.mm-students th, .mm-students td { padding: 13px 10px; text-align: start; font-weight: 400; vertical-align: middle }
+.mm-students tr > :first-child { padding-inline-start: 20px }
+.mm-students tr > :last-child { padding-inline-end: 20px }
+.mm-students thead th { background: var(--light); font-weight: 500; color: var(--muted); padding-block: 10px }
+.mm-students thead th:nth-child(1) { width: 24% }
+.mm-students thead th:nth-child(2) { width: 21% }
+.mm-students thead th:nth-child(3) { width: 15% }
+.mm-students thead th:nth-child(4) { width: 17% }
+.mm-students thead th:last-child { width: 113px }
+.mm-student { scroll-margin-block-start: 58px }
+.mm-summary > * { border-top: 1px solid #e6ecef }
+.mm-summary:hover { background: #f9fbfc }
+.mm-summary .mm-name { font-size: 15px; font-weight: 700; color: var(--ink) }
+.mm-name:hover, .mm-titles:hover { color: var(--accent) }
+.mm-id, .mm-summary small, .mm-item > summary :is(bdi, small) { color: var(--muted); font-size: 12px }
+.mm-id { margin-inline-start: 5px }
+.mm-summary small, .mm-titles span { display: block }
+.mm-summary small:first-of-type bdi { font-size: 13px; color: var(--ink) }
+.mm-summary .dashicons-yes-alt { color: #098275; font-size: 15px; height: 15px; width: 15px }
+.mm-desk .mm-copy.dashicons {
+	border: none;
+	padding: 0;
+	background: none;
+	border-radius: 5px;
+	width: 25px;
+	height: 25px;
+	font-size: 15px;
+	line-height: 25px;
+	color: var(--muted);
+	cursor: pointer;
+}
+.mm-desk .mm-copy:hover, .mm-desk .mm-copy.is-copied { color: var(--accent); background: var(--tint) }
+.mm-copy.is-copied { position: relative }
+.mm-copy.is-copied::after {
+	content: "کپی شد";
+	position: absolute;
+	top: 100%;
+	right: 0;
+	z-index: 1;
+	padding: 2px 9px;
+	color: #fff;
+	background: var(--accent);
+	font: 500 12px/1.8 MMDesk, Tahoma, sans-serif;
+	border-radius: 6px;
+	white-space: nowrap;
+}
+.mm-summary :is(.mm-titles, .mm-badges) { color: var(--ink) }
+.mm-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px }
+.mm-badges a { display: inline-flex }
+.mm-badge {
+	display: inline-block;
+	border-radius: 6px;
+	padding: 2px 9px;
+	font-weight: 500;
+	font-size: 12px;
+	line-height: 1.8;
+	color: #4c6270;
+	background: #edf2f5;
+	text-align: center;
+}
+.mm-badge-green { color: #10644e; background: #def6eb }
+.mm-badge-amber { color: #874508; background: #fff0d6 }
+.mm-badge-blue { color: #225397; background: #e8f1ff }
+.mm-students a:has(.mm-badge):hover { text-decoration: none }
+.mm-students a:hover .mm-badge { box-shadow: inset 0 0 0 1px currentColor }
+.mm-ops a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-width: 82px;
+	min-height: 36px;
+	padding: 4px 8px;
+	border: 1px solid #b1ceca;
+	border-radius: 7px;
+	font-weight: 500;
+}
+.mm-ops a:hover, .mm-ops a[aria-expanded=true] { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none }
+.mm-ops a[aria-expanded=true] .dashicons, .mm-item[open] > summary .dashicons { transform: rotate(180deg) }
+.mm-student[aria-busy] .mm-ops a, .mm-desk form[aria-busy] .button { cursor: progress; opacity: .6 }
+.mm-desk-footer { border-top: 1px solid var(--border); padding: 14px 20px; color: var(--muted); font-size: 13px }
+.mm-pages a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff }
+.mm-students .mm-empty { text-align: center; padding: 50px 16px }
+.mm-empty strong { display: block; font-size: 16px; margin: 10px 0 6px }
+.mm-empty .dashicons { color: var(--muted); font-size: 32px; width: 32px; height: 32px }
+
+/* Case tabs and native details keep secondary and destructive controls out of the list. */
+.mm-student.is-open .mm-summary { background: var(--tint); box-shadow: inset -4px 0 var(--accent) }
+.mm-students .mm-case > td { background: #f1f7f7; border-top: 1px solid #cfe7e2; padding-block: 16px 21px }
+.mm-detail:focus { outline: none }
+.mm-detail .mm-flash { background: #fff; padding: 9px 14px; border-inline-start: 4px solid var(--accent); margin: 0 0 12px }
+.mm-profile { color: var(--muted); font-size: 13px; margin-bottom: 13px }
+.mm-profile strong { font-size: 15px; color: var(--ink) }
+.mm-profile a:first-of-type { margin-inline-start: auto }
+.mm-case-nav { gap: 5px; margin-bottom: 14px }
+.mm-case-nav a { padding: 6px 13px; border-radius: 7px; font-weight: 500; color: var(--muted) }
+.mm-case-nav a:hover { background: #fff; color: var(--accent); text-decoration: none }
+.mm-case-nav a[aria-current] { color: #fff; background: var(--accent) }
+.mm-item, .mm-order, .mm-no-record {
+	background: #fff;
+	border: 1px solid #cfdee1;
+	border-radius: 10px;
+	margin: 9px 0 0;
+}
+.mm-no-record, .mm-order { padding: 16px }
+.mm-order { justify-content: space-between }
+.mm-item > summary {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 13px;
+	padding: 12px 15px;
+	list-style: none;
+}
+.mm-item > summary::-webkit-details-marker, .mm-reports summary::-webkit-details-marker { display: none }
+.mm-item > summary strong { font-weight: 700; font-size: 14px }
+.mm-item > summary .mm-badge { margin-inline-start: auto }
+.mm-item > summary:hover, .mm-desk-record summary { color: var(--accent) }
+.mm-desk-record { padding: 14px 18px; border-top: 1px solid var(--border); font-size: 14px }
+.mm-desk-record p, .mm-desk-record ul { margin: 7px 0; line-height: 1.9 }
+.mm-desk-record > :first-child { margin-top: 0 }
+.mm-desk-record > :last-child { margin-bottom: 0 }
+.mm-desk-record .description { font-style: normal; color: var(--muted); font-size: 13px }
+.mm-desk-record code { font: 13px/1.6 Consolas, monospace; overflow-wrap: anywhere }
+.mm-desk-record details { border-top: 1px solid var(--border); padding: 9px 0 0; margin-top: 12px }
+.mm-desk-record summary { font-size: 13px; font-weight: 500 }
+.mm-desk-record :is(input, textarea, select, code) { max-width: 100% }
+.mm-desk-record :is(input[type=text], input[type=number], textarea, select) { border-radius: 6px; border-color: #a7bbc2 }
+.mm-desk-record textarea { display: block; width: 100%; max-width: 780px; margin: 6px 0 12px; padding: 9px }
+.mm-desk-record label { display: block; margin-top: 7px }
+.mm-desk-facts { color: var(--muted); gap: 6px 25px }
+.mm-desk-facts strong { color: var(--ink); margin-inline-start: 4px }
+.mm-desk-fields { align-items: end }
+.mm-desk-fields > label { min-width: 0; max-width: 100% }
+.mm-desk-fields input { display: block; margin: 4px 0 }
+.mm-desk-actions { margin-top: 10px; gap: 8px 12px }
+.mm-desk-record :is([value^="revoke-"], [value="reject"], [value="confirm-revoked"]) { color: #9a372e; border-color: #e0b7b3 }
+.mm-desk-record :is([value^="revoke-"], [value="reject"], [value="confirm-revoked"]):hover { color: #84271d; background: #fff3f1; border-color: #9a372e }
+.mm-detail .mm-pages { margin-top: 12px }
+
+@media (max-width: 1199px) {
+	.mm-queues { gap: 0 15px }
+	.mm-queues a { padding-block: 10px }
+	.mm-students tr > :first-child { padding-inline-start: 13px }
+	.mm-students tr > :last-child { padding-inline-end: 13px }
+	.mm-students thead th:last-child { width: 102px }
+	.mm-students td, .mm-students th { padding-inline: 6px }
+}
+@media (max-width: 960px) {
+	.mm-students, .mm-students tbody, .mm-students tr, .mm-students td, .mm-students th { display: block; width: 100% }
+	.mm-students thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.mm-students .mm-summary {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: 7px 10px;
+		padding: 14px;
+		border-top: 1px solid var(--border);
+	}
+	.mm-students .mm-summary > * { padding: 0; border: 0 }
+	.mm-summary .mm-ops { grid-area: 1 / 2 }
+	.mm-ops a { min-height: 42px }
+	.mm-desk .mm-copy.dashicons { width: 33px; height: 33px; line-height: 33px; font-size: 17px }
+	.mm-summary td[data-label] { grid-column: 1/-1; display: flex; gap: 8px; align-items: baseline }
+	.mm-summary td[data-label]::before { content: attr(data-label); min-width: 80px; color: var(--muted); font-size: 12px }
+	.mm-students .mm-case > td { padding: 12px }
+	.mm-case-nav a { padding: 9px 11px }
+	.mm-desk-record .button { min-height: 42px }
+}
+@media (max-width: 640px) {
+	.mm-desk-head { padding: 8px 0 13px }
+	.mm-desk-head h1 { font-size: 21px }
+	.mm-tools { width: 100%; justify-content: space-between; gap: 5px }
+	.mm-desk-search { padding: 12px; gap: 8px }
+	.mm-desk .mm-desk-search input[type=search] { font-size: 16px; padding-inline-start: 39px }
+	.mm-desk .mm-desk-search input::placeholder { font-size: 13px }
+	.mm-desk .mm-desk-search .button { padding-inline: 13px }
+	.mm-desk-search > a { flex-basis: 100%; font-size: 13px }
+	.mm-queues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; padding: 0 12px 12px }
+	.mm-queues a { justify-content: space-between; font-size: 12px; gap: 3px; padding: 8px 1px }
+	.mm-queues span { padding: 0 4px; min-width: 20px }
+	.mm-profile { gap: 6px 12px }
+	.mm-profile a:first-of-type { margin-inline-start: 0 }
+	.mm-case-nav { gap: 3px }
+	.mm-case-nav a { padding: 8px; font-size: 12px }
+	.mm-item > summary { gap: 7px; padding: 12px 10px }
+	.mm-item > summary strong { width: calc(100% - 25px) }
+	.mm-desk-record { padding: 12px; font-size: 13px }
+	.mm-desk-fields > label, .mm-desk-fields input { width: 100% }
+	.mm-desk-footer, .mm-pages { padding-inline: 10px; gap: 8px; justify-content: center }
+}

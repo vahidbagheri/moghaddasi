@@ -88,11 +88,12 @@ add_action( 'admin_init', static function () {
     if ( 'expires_at' === $wpdb->get_var( "SHOW COLUMNS FROM $table LIKE 'expires_at'" ) && 'reason' === $wpdb->get_var( "SHOW COLUMNS FROM $table LIKE 'reason'" ) ) { update_option( 'mm_academy_support_switch_schema', '1', false ); }
 }, 5 );
 function mm_academy_switch_source( $source ): string {
-    return is_string( $source ) && in_array( $source, array( 'customers', 'users', 'profile', 'ticket', 'license', 'device' ), true ) ? $source : 'customers';
+    return is_string( $source ) && in_array( $source, array( 'customers', 'users', 'profile', 'ticket', 'license', 'device', 'desk' ), true ) ? $source : 'customers';
 }
 function mm_academy_switch_back_url( array $context ): string {
     $id = absint( $context['source_id'] ?? 0 ); $source = mm_academy_switch_source( $context['source'] ?? '' );
     if ( $source === 'users' ) { return admin_url( 'users.php' ); }
+    if ( $source === 'desk' && $id ) { return add_query_arg( array( 'page' => 'mm-academy', 'student' => $id ), admin_url( 'admin.php' ) ) . '#mm-student-' . $id; }
     if ( $source === 'profile' && $id ) { return add_query_arg( 'user_id', $id, admin_url( 'user-edit.php' ) ); }
     if ( $source === 'ticket' && $id ) { return add_query_arg( array('page'=>'mm-academy-support','ticket_id'=>$id), admin_url('admin.php') ); }
     if ( $source === 'license' && $id ) { return add_query_arg( array('page'=>'mm-academy-access','license_id'=>$id), admin_url('admin.php') ); }
@@ -265,6 +266,7 @@ function mm_academy_switch_page(): void {
         if(!mm_academy_switch_can($target)){echo '<p>این حساب برای مشاهده مجاز نیست.</p>';}
         else{echo '<section class="mm-spot-panel"><h2>تأیید ورود به حساب '.esc_html($target->display_name).'</h2><p>#'.(int)$target->ID.' · '.esc_html($target->user_email).'</p><p>حداکثر ۳۰ دقیقه، فقط همین مرورگر؛ بازگشت به نشست اصلی مدیر. اطلاعات حساس را در دلیل ورود ننویسید.</p><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="mm_academy_support_switch_start"><input type="hidden" name="target_id" value="'.(int)$id.'"><input type="hidden" name="source" value="'.esc_attr(mm_academy_switch_source($_GET['source']??'')).'"><input type="hidden" name="source_id" value="'.absint($_GET['source_id']??0).'">'; wp_nonce_field('mm_support_switch_start_'.$id); echo '<p><label>دلیل بررسی <input name="reason" type="text" maxlength="240" required placeholder="مثلاً بررسی نمایش دوره خریداری‌شده" class="regular-text"></label></p><button class="button button-primary" '.disabled(!mm_academy_switch_transport()||!mm_academy_switch_ready(),true,false).'>شروع نشست پشتیبانی</button> <a class="button" href="'.esc_url(mm_academy_switch_back_url(array('source'=>$_GET['source']??'','source_id'=>$_GET['source_id']??0))).'">انصراف</a></form></section>';}
     }
+    if ( $id && 'desk' === mm_academy_switch_source( $_GET['source'] ?? '' ) ) { echo '</div>'; return; }
     $q=isset($_GET['q'])&&is_string($_GET['q'])?sanitize_text_field(wp_unslash($_GET['q'])):''; $page=max(1,min(10000,absint($_GET['paged']??1)));
     $args=array('role__in'=>array('customer','subscriber'),'number'=>25,'offset'=>($page-1)*25,'orderby'=>'ID','order'=>'DESC','count_total'=>false);
     if($q!==''){if(ctype_digit($q)){$args['include']=array((int)$q);}else{$args['search']='*'.$q.'*';$args['search_columns']=array('user_login','user_email','display_name');}}

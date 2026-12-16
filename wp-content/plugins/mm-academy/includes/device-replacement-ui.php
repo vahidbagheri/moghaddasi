@@ -165,6 +165,7 @@ add_action( 'admin_post_mm_device_replacement_manage', static function () {
 	check_admin_referer( 'mm_device_manage_' . $id );
 	$result = mm_academy_replacement_admin_operation( $id, sanitize_key( mm_academy_replacement_input( 'operation' ) ), wp_unslash( $_POST ) );
 	if ( is_wp_error( $result ) ) { wp_die( esc_html( $result->get_error_message() ), 'تعویض دستگاه', array( 'response' => 409, 'back_link' => true ) ); }
+	if ( function_exists( 'mm_academy_desk_return' ) ) { mm_academy_desk_return( 'devices' ); }
 	wp_safe_redirect( admin_url( 'admin.php?page=mm-academy-replacements&request_id=' . $id ) );
 	exit;
 } );
@@ -205,44 +206,65 @@ function mm_academy_replacement_admin_page(): void {
 	<?php
 }
 
-function mm_academy_replacement_admin_card( array $request ): void {
-	$user = get_userdata( $request['user_id'] );
+function mm_academy_replacement_admin_card( array $request, bool $desk = false ): void {
+	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
 	$reviewer = $request['reviewer_id'] ? get_userdata( $request['reviewer_id'] ) : null;
 	$license = mm_academy_replacement_license( (int) $request['license_id'] );
+	if ( $license && (int) $license['user_id'] !== (int) $request['user_id'] ) { $license = null; }
 	$state = $request['state'];
-	$purchase = wc_get_order( $request['purchase_order_id'] );
-	$payment = $request['payment_order_id'] ? wc_get_order( $request['payment_order_id'] ) : null;
+	$can_edit_orders = current_user_can( 'edit_shop_orders' );
+	$purchase = $can_edit_orders ? wc_get_order( $request['purchase_order_id'] ) : null;
+	$payment = $can_edit_orders && $request['payment_order_id'] ? wc_get_order( $request['payment_order_id'] ) : null;
 	?>
-	<article class="card">
-		<h2>درخواست <?php echo (int) $request['id']; ?> · <?php echo esc_html( mm_academy_replacement_state( $state ) ); ?></h2>
-		<p>دانشجو <?php echo esc_html( $user ? $user->display_name : '#' . $request['user_id'] ); ?> · مدیر بررسی <?php echo esc_html( $reviewer ? $reviewer->display_name : '—' ); ?></p>
-		<?php $switch = mm_academy_switch_link((int)$request['user_id'],'device',(int)$request['id']); if ($switch) { echo '<p>'.$switch.'</p>'; } ?>
-		<?php if ( $user && current_user_can( 'edit_user', $user->ID ) ) : ?><p><a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>">پروفایل و استثنای سیاست تعویض</a></p><?php endif; ?>
-		<?php if ( $license ) : ?><p><a class="button" href="<?php echo esc_url( mm_academy_spot_url( 'access', array( 'license_id'=>$license['id'] ) ) ); ?>">پرونده لایسنس</a></p><p>دوره <?php echo esc_html( mm_academy_scoped_title( (int) $request['user_id'], (int) $license['course_id'], $license['license_scope'] ) ); ?></p><?php endif; ?>
-		<?php $titles = $license ? mm_academy_replacement_course_titles( $license ) : array(); ?>
-		<?php if ( $titles ) : ?><p>محتوای خریداری‌شده <?php echo esc_html( implode( '، ', $titles ) ); ?></p><?php endif; ?>
-		<p>شناسهٔ لایسنس <code dir="ltr"><?php echo esc_html( $request['remote_id'] ); ?></code></p>
-		<p><?php if ( $purchase ) : ?><a href="<?php echo esc_url( $purchase->get_edit_order_url() ); ?>">سفارش خرید #<?php echo (int) $request['purchase_order_id']; ?></a><?php endif; ?>
-			<?php if ( $payment ) : ?> · <a href="<?php echo esc_url( $payment->get_edit_order_url() ); ?>">فاکتور تعویض #<?php echo (int) $request['payment_order_id']; ?></a><?php endif; ?>
+	<article class="<?php echo $desk ? 'mm-desk-record' : 'card'; ?>">
+		<?php if ( ! $desk ) :
+			$user = get_userdata( $request['user_id'] );
+			$switch = mm_academy_switch_link( (int) $request['user_id'], 'device', (int) $request['id'] );
+			?>
+			<h2>درخواست <?php echo (int) $request['id']; ?> · <?php echo esc_html( mm_academy_replacement_state( $state ) ); ?></h2>
+			<p>دانشجو <?php echo esc_html( $user ? $user->display_name : '#' . $request['user_id'] ); ?></p>
+			<?php if ( $switch ) { echo '<p>' . $switch . '</p>'; } ?>
+			<?php if ( $user && current_user_can( 'edit_user', $user->ID ) ) : ?><p><a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>">پروفایل و استثنای سیاست تعویض</a></p><?php endif; ?>
+			<?php if ( $license ) : ?>
+				<p><a class="button" href="<?php echo esc_url( mm_academy_spot_url( 'access', array( 'license_id' => $license['id'] ) ) ); ?>">پرونده لایسنس</a></p>
+				<p>دوره <?php echo esc_html( mm_academy_scoped_title( (int) $request['user_id'], (int) $license['course_id'], $license['license_scope'] ) ); ?></p>
+			<?php endif; ?>
+		<?php endif; ?>
+		<p class="mm-desk-facts">
+			<span><strong>ثبت درخواست</strong> <?php echo esc_html( get_date_from_gmt( $request['created_at'] ) ); ?></span>
+			<span><strong>بررسی‌کننده</strong> <?php echo esc_html( $reviewer ? $reviewer->display_name : '—' ); ?></span>
+			<span><strong>شناسه لایسنس</strong> <code dir="ltr" data-mm-copy="شناسه اسپات‌پلیر"><?php echo esc_html( $request['remote_id'] ); ?></code></span>
+			<?php if ( $desk && $license ) { echo mm_academy_desk_license_link( (int) $request['user_id'], (int) $license['id'] ); } ?>
 		</p>
-		<p><?php echo esc_html( number_format_i18n( $request['quantity'] ) . ' دستگاه · ' . number_format_i18n( $request['free_units'] ) . ' تعویض رایگان · ' . get_date_from_gmt( $request['created_at'] ) ); ?> · <?php echo wp_kses_post( mm_academy_replacement_money( (int) $request['amount_minor'], $request['currency'] ) ); ?></p>
-		<p>دلیل درخواست<br><?php echo nl2br( esc_html( $request['reason'] ) ); ?></p>
+		<?php $titles = $license ? mm_academy_replacement_course_titles( $license ) : array(); ?>
+		<?php if ( $titles ) : ?><p><strong>محتوای خریداری‌شده</strong> <?php echo esc_html( implode( '، ', $titles ) ); ?></p><?php endif; ?>
+		<p class="mm-desk-facts">
+			<span><strong>تعداد دستگاه</strong> <?php echo esc_html( number_format_i18n( $request['quantity'] ) ); ?></span>
+			<span><strong>تعویض رایگان</strong> <?php echo esc_html( number_format_i18n( $request['free_units'] ) ); ?></span>
+			<span><strong>هزینه</strong> <?php echo wp_kses_post( mm_academy_replacement_money( (int) $request['amount_minor'], $request['currency'] ) ); ?></span>
+			<?php if ( $purchase ) : ?><a href="<?php echo esc_url( $purchase->get_edit_order_url() ); ?>">سفارش خرید #<?php echo (int) $request['purchase_order_id']; ?></a><?php endif; ?>
+			<?php if ( $payment ) : ?><a href="<?php echo esc_url( $payment->get_edit_order_url() ); ?>">فاکتور تعویض #<?php echo (int) $request['payment_order_id']; ?></a><?php endif; ?>
+		</p>
+		<p><strong>دلیل درخواست</strong><br><?php echo nl2br( esc_html( $request['reason'] ) ); ?></p>
 		<?php if ( $request['quota_before'] && $request['quota_target'] ) :
 			$before = json_decode( $request['quota_before'], true );
 			$target = json_decode( $request['quota_target'], true );
 			?>
-			<p>ظرفیت تجمعی کل <?php echo esc_html( number_format_i18n( $before['p0'] ) . ' ← ' . number_format_i18n( $target['p0'] ) ); ?></p>
-			<ul><?php foreach ( mm_academy_platforms() as $key => $name ) : ?><li><?php echo esc_html( $name . ' ' . number_format_i18n( $before[ $key ] ) . ' ← ' . number_format_i18n( $target[ $key ] ) ); ?></li><?php endforeach; ?></ul>
+			<details>
+				<summary>ظرفیت تجمعی کل <?php echo esc_html( number_format_i18n( $before['p0'] ) . ' ← ' . number_format_i18n( $target['p0'] ) ); ?></summary>
+				<ul><?php foreach ( mm_academy_platforms() as $key => $name ) : ?><li><?php echo esc_html( $name . ' ' . number_format_i18n( $before[ $key ] ) . ' ← ' . number_format_i18n( $target[ $key ] ) ); ?></li><?php endforeach; ?></ul>
+			</details>
 		<?php endif; ?>
+		<?php if ( ! in_array( $state, array( 'completed', 'rejected' ), true ) ) : ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<?php wp_nonce_field( 'mm_device_manage_' . $request['id'] ); ?>
+			<?php mm_academy_spot_nonce_field( 'mm_device_manage_' . $request['id'] ); ?>
 			<input type="hidden" name="action" value="mm_device_replacement_manage">
 			<input type="hidden" name="request_id" value="<?php echo (int) $request['id']; ?>">
 			<?php if ( 'new' === $state ) : ?>
 				<button class="button button-primary" name="operation" value="review">شروع بررسی</button>
 			<?php elseif ( 'reviewing' === $state ) : ?>
 				<p>درخواست را بررسی کنید. اگر هزینه دارد، تأیید این مرحله فاکتور ووکامرس را آماده می‌کند.</p>
-				<button class="button button-primary" name="operation" value="approve">تأیید درخواست</button>
+				<button class="button button-primary" name="operation" value="approve" data-mm-confirm="<?php echo $request['amount_minor'] ? 'درخواست تأیید و فاکتور ووکامرس آماده شود؟' : 'درخواست تعویض رایگان تأیید شود؟'; ?>">تأیید درخواست</button>
 			<?php elseif ( 'awaiting_payment' === $state ) : ?>
 				<p>بعد از تأیید پرداخت ووکامرس، اقدام بعدی ظاهر می‌شود. در صورت انصراف دانشجو، فاکتور پرداخت‌نشده را در ووکامرس لغو کنید و سپس درخواست را ببندید.</p>
 			<?php elseif ( 'payment_review' === $state ) : ?>
@@ -251,21 +273,22 @@ function mm_academy_replacement_admin_card( array $request ): void {
 			<?php elseif ( 'awaiting_revocation' === $state ) : ?>
 				<p>لایسنس بالا را در پنل مدرس باز کنید. دستگاه‌ها را شناسایی کنید، ظرفیت فعلی را تطبیق دهید و منتظر وضعیت قرمزِ لغو قطعی بمانید.</p>
 				<?php for ( $index = 0; $index < (int) $request['quantity']; ++$index ) : ?>
-					<p><label>مرجع ثابت دستگاه <input type="text" name="device_ref[]" dir="ltr" maxlength="100"></label>
+					<p class="mm-desk-fields"><label>مرجع ثابت دستگاه <?php echo esc_html( number_format_i18n( $index + 1 ) ); ?> <input type="text" name="device_ref[]" dir="ltr" maxlength="100"></label>
 						<label>سیستم‌عامل <select name="platform[]"><?php foreach ( mm_academy_platforms() as $key => $name ) : ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $name ); ?></option><?php endforeach; ?></select></label>
 					</p>
 				<?php endfor; ?>
 				<p class="description">برای هر دستگاه، از یک شناسه ثابت قابل تطبیق با همان ردیف استفاده کنید. اگر هویت دستگاه روشن نیست، درخواست را برای بررسی باز بگذارید.</p>
 				<p><label><input type="checkbox" name="confirmed_revocation" value="1"> لغو قطعی هر دستگاه و ظرفیت فعلی همان لایسنس را در پنل بررسی کردم.</label></p>
-				<button class="button button-primary" name="operation" value="proof">ثبت لغو قطعی و ارسال ظرفیت</button>
+				<button class="button button-primary" name="operation" value="proof" data-mm-confirm="لغو قطعی دستگاه‌ها ثبت و ظرفیت جدید برای همین لایسنس ارسال شود؟">ثبت لغو قطعی و ارسال ظرفیت</button>
 			<?php elseif ( in_array( $state, array( 'applying', 'sync_error' ), true ) ) : ?>
 				<p>لغو دستگاه‌ها ثبت شده است. در صورت خطا، تنظیمات و اعتبار پنل را بررسی و همان ظرفیت را دوباره ارسال کنید.</p>
 				<button class="button" name="operation" value="retry">تلاش مجدد</button>
 			<?php endif; ?>
 			<?php if ( in_array( $state, array( 'new', 'reviewing', 'payment_review' ), true ) || ( 'awaiting_revocation' === $state && ! (int) $request['amount_minor'] ) ) : ?>
-				<button class="button" name="operation" value="reject">رد یا بستن درخواست</button>
+				<button class="button" name="operation" value="reject" data-mm-confirm="درخواست تعویض دستگاه رد و بسته شود؟">رد یا بستن درخواست</button>
 			<?php endif; ?>
 		</form>
+		<?php endif; ?>
 		<?php mm_academy_event_history( 'request', (int) $request['id'] ); ?>
 	</article>
 	<?php

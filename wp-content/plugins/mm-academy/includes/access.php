@@ -585,45 +585,149 @@ function mm_academy_access_admin() {
     foreach ( $states as $key=>$label ) { echo '<option value="' . esc_attr($key) . '" ' . selected($state,$key,false) . '>' . esc_html($label) . '</option>'; }
     echo '</select></label><button class="button">نمایش</button><a href="' . esc_url(mm_academy_spot_url('access')) . '">همه لایسنس‌ها</a></form>';
     if ( ! $rows ) { echo '<p>لایسنسی پیدا نشد.</p>'; }
-    foreach ( $rows as $row ) {
-        $user = get_userdata( $row['user_id'] );
-        echo '<div class="card" style="max-width:100%"><small>لایسنس داخلی #' . (int) $row['id'] . '</small><h2>' . esc_html( mm_academy_scoped_title( (int) $row['user_id'], (int) $row['course_id'], (string) $row['license_scope'] ) ) . ' — ' . esc_html( $user ? $user->display_name : '#' . $row['user_id'] ) . '</h2><p>وضعیت <b>' . esc_html( mm_academy_event_state( $row['state'] ) ) . '</b></p><p>' . esc_html( $row['last_error'] ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-        // Link is navigation only, not a nested form.
-        $switch = mm_academy_switch_link((int)$row['user_id'],'license',(int)$row['id']); if ($switch) { echo '<p>'.$switch.'</p>'; }
-        if ( mm_academy_support_ready() ) { echo '<p><a href="' . esc_url( mm_academy_spot_url( 'support', array( 'license_id'=>$row['id'] ) ) ) . '">درخواست‌های پشتیبانی این لایسنس</a> · <a href="' . esc_url( mm_academy_spot_url( 'replacements', array( 'license_id'=>$row['id'] ) ) ) . '">تعویض دستگاه‌های این لایسنس</a></p>'; }
-        if ( $row['remote_id'] ) { echo '<p>شناسه پنل: <code dir="ltr">' . esc_html($row['remote_id']) . '</code></p>'; }
-        $quota = mm_academy_device_quota((int)$row['user_id'],(int)$row['course_id'],$row);
-        echo '<p>سقف کل دستگاه: ' . (int)$quota['p0'] . ' · ';
-        foreach ( mm_academy_platforms() as $key=>$label ) { echo esc_html($label) . ': ' . (int)$quota[$key] . ' · '; }
-        echo 'سقف مجاز، نه تعداد دستگاه فعال.</p>';
-        wp_nonce_field( 'mm_access_' . $row['id'] );
-        echo '<input type="hidden" name="action" value="mm_academy_access"><input type="hidden" name="license_id" value="' . (int) $row['id'] . '">';
-        if ( ! in_array( $row['state'], array( 'revoked', 'revocation_required' ), true ) && ( $row['remote_id'] || ! in_array( $row['state'], array( 'creating', 'needs_review' ), true ) ) ) { echo '<button class="button" name="operation" value="retry">همگام‌سازی مجدد</button> '; }
-        if ( ! $row['remote_id'] && in_array($row['state'],array('creating','needs_review'),true) ) { echo '<label><input type="checkbox" name="confirmed_absent" value="1"> در پنل بررسی کردم؛ لایسنس قبلی ساخته نشده است.</label> <button class="button" name="operation" value="retry-create">تلاش دوباره برای ایجاد</button>'; }
-        elseif ( $row['remote_id'] && in_array($row['state'],array('needs_review','creating'),true) ) { echo '<label><input type="checkbox" name="confirmed_review" value="1"> مالک، دوره و فعال بودن همین لایسنس در پنل بررسی شد.</label>'; }
-        echo '<details><summary>پیوند لایسنس موجود پس از تطبیق مالک و دوره در پنل</summary><p><input name="remote_id" placeholder="شناسه لایسنس" dir="ltr"><input name="remote_key" type="password" placeholder="کلید لایسنس" autocomplete="new-password" dir="ltr"></p><label><input type="checkbox" name="confirmed_owner" value="1"> مالک و دوره را در پنل تطبیق دادم.</label><button class="button" name="operation" value="link">ثبت لایسنس موجود</button></details>';
-        if ( in_array( $row['state'], array( 'revocation_required', 'needs_review' ), true ) ) { echo '<p><label><input type="checkbox" name="confirmed_revoked" value="1"> لغو کامل را در پنل اسپات‌پلیر انجام دادم.</label> <button class="button" name="operation" value="confirm-revoked">ثبت تأیید لغو</button></p>'; }
-        echo '</form><details><summary>حقوق دسترسی ثبت‌شده</summary><ul>';
-        $rights = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND license_scope=%s ORDER BY id DESC", $row['user_id'], $row['course_id'], (string) ( $row['license_scope'] ?? '' ) ), ARRAY_A );
-        foreach ( $rights as $right ) {
-            echo '<li>' . esc_html( $right['section_title'] . ' — ' . $right['state'] . ( ! empty( $right['bundle_manifest'] ) ? ' — ' . $right['spot_course_id'] : '' ) ) . ' — '; $order = wc_get_order( $right['order_id'] ); echo $order ? '<a href="' . esc_url( $order->get_edit_order_url() ) . '">سفارش #' . (int) $right['order_id'] . '</a>' : 'سفارش #' . (int) $right['order_id'];
-            if ( $right['state'] === 'active' && empty( $right['bundle_manifest'] ) ) {
-                echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">'; wp_nonce_field( 'mm_access_' . $row['id'] );
-                echo '<input type="hidden" name="action" value="mm_academy_access"><input type="hidden" name="license_id" value="' . (int) $row['id'] . '"><input type="hidden" name="right_id" value="' . (int) $right['id'] . '"><button class="button" name="operation" value="revoke-right">لغو این حق دسترسی</button></form>';
-            }
-            echo '</li>';
-        }
-        echo '</ul>';
-        if ( array_filter( $rights, static fn( $r ) => ! empty( $r['bundle_manifest'] ) && $r['state'] === 'active' ) ) {
-            echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'; wp_nonce_field( 'mm_access_' . $row['id'] );
-            echo '<input type="hidden" name="action" value="mm_academy_access"><input type="hidden" name="license_id" value="' . (int) $row['id'] . '"><label><input type="checkbox" name="confirmed_bundle" value="1"> لغو تمام دوره‌های این مجموعه را تأیید می‌کنم.</label> <button class="button" name="operation" value="revoke-bundle">لغو تمام حقوق مجموعه</button></form>';
-        }
-        echo '</details>';
-        mm_academy_event_history( 'license', (int) $row['id'] );
-        echo '</div>';
-    }
+    foreach ( (array) $rows as $row ) { mm_academy_access_admin_card( $row ); }
     if ( ! $selected ) { mm_academy_spot_pager('access',$page,count((array)$rows),30,array('q'=>$q,'state'=>$state)); }
     echo '</div>';
+}
+
+function mm_academy_access_admin_fields( int $license_id ): void {
+    mm_academy_spot_nonce_field( 'mm_access_' . $license_id );
+    echo '<input type="hidden" name="action" value="mm_academy_access">';
+    echo '<input type="hidden" name="license_id" value="' . $license_id . '">';
+}
+
+function mm_academy_access_admin_card( array $row, bool $desk = false ): void {
+    if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
+    global $wpdb;
+    $id = (int) $row['id'];
+    $user_id = (int) $row['user_id'];
+    $course_id = (int) $row['course_id'];
+    $scope = (string) $row['license_scope'];
+    $state = $row['state'];
+    $review = in_array( $state, array( 'creating', 'needs_review' ), true );
+    $post_url = admin_url( 'admin-post.php' );
+    $quota = mm_academy_device_quota( $user_id, $course_id, $row );
+    $rights = (array) $wpdb->get_results( $wpdb->prepare(
+        "SELECT id,section_title,state,spot_course_id,order_id,bundle_manifest
+        FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND license_scope=%s ORDER BY id DESC",
+        $user_id, $course_id, $scope
+    ), ARRAY_A );
+    $right_states = array( 'active' => 'فعال', 'revoked' => 'لغوشده', 'refunded' => 'بازپرداخت‌شده' );
+    $active_bundle = false;
+    $orders = array();
+    ?>
+    <article class="<?php echo $desk ? 'mm-desk-record' : 'card'; ?>">
+        <?php if ( ! $desk ) :
+            $user = get_userdata( $user_id );
+            $switch = mm_academy_switch_link( $user_id, 'license', $id );
+            ?>
+            <small>لایسنس داخلی #<?php echo $id; ?></small>
+            <h2><?php echo esc_html( mm_academy_scoped_title( $user_id, $course_id, $scope ) . ' — ' . ( $user ? $user->display_name : '#' . $user_id ) ); ?></h2>
+            <p>وضعیت <strong><?php echo esc_html( mm_academy_event_state( $state ) ); ?></strong></p>
+            <?php if ( $switch ) { echo '<p>' . $switch . '</p>'; } ?>
+            <?php if ( mm_academy_support_ready() ) : ?>
+                <p>
+                    <a href="<?php echo esc_url( mm_academy_spot_url( 'support', array( 'license_id' => $id ) ) ); ?>">درخواست‌های پشتیبانی این لایسنس</a> ·
+                    <a href="<?php echo esc_url( mm_academy_spot_url( 'replacements', array( 'license_id' => $id ) ) ); ?>">تعویض دستگاه‌های این لایسنس</a>
+                </p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <?php if ( ! empty( $row['last_error'] ) ) : ?>
+            <p><strong>آخرین پیام</strong> <?php echo esc_html( $row['last_error'] ); ?></p>
+        <?php endif; ?>
+        <p class="mm-desk-facts">
+            <?php if ( $row['remote_id'] ) : ?>
+                <span><strong>شناسه اسپات‌پلیر</strong> <code dir="ltr" data-mm-copy="شناسه اسپات‌پلیر"><?php echo esc_html( $row['remote_id'] ); ?></code></span>
+            <?php endif; ?>
+            <span><strong>سقف کل دستگاه</strong> <?php echo esc_html( number_format_i18n( $quota['p0'] ) ); ?></span>
+        </p>
+        <details>
+            <summary>سقف مجاز هر سیستم‌عامل</summary>
+            <p class="mm-desk-facts">
+                <?php foreach ( mm_academy_platforms() as $key => $label ) : ?>
+                    <span><strong><?php echo esc_html( $label ); ?></strong> <?php echo esc_html( number_format_i18n( $quota[ $key ] ) ); ?></span>
+                <?php endforeach; ?>
+            </p>
+            <p class="description">برای مشاهدهٔ تعداد دستگاه‌های فعال، پنل اسپات‌پلیر را بررسی کنید.</p>
+        </details>
+
+        <?php if ( ! in_array( $state, array( 'revoked', 'revocation_required' ), true ) ) : ?>
+            <form method="post" class="mm-desk-actions" action="<?php echo esc_url( $post_url ); ?>">
+                <?php mm_academy_access_admin_fields( $id ); ?>
+                <?php if ( $review && ! $row['remote_id'] ) : ?>
+                    <label><input type="checkbox" name="confirmed_absent" value="1" required> در پنل بررسی کردم که برای این دوره لایسنس صادر نشده است.</label>
+                    <button class="button" name="operation" value="retry-create" data-mm-confirm="درخواست صدور دوبارهٔ لایسنس ثبت شود؟">تلاش دوباره برای صدور</button>
+                <?php else : ?>
+                    <?php if ( $review ) : ?>
+                        <label><input type="checkbox" name="confirmed_review" value="1" required> مالک، دوره و فعال بودن این لایسنس را در پنل بررسی کردم.</label>
+                    <?php endif; ?>
+                    <button class="button" name="operation" value="retry">همگام‌سازی مجدد</button>
+                <?php endif; ?>
+            </form>
+        <?php endif; ?>
+
+        <details>
+            <summary>اتصال لایسنس موجود</summary>
+            <form method="post" action="<?php echo esc_url( $post_url ); ?>">
+                <?php mm_academy_access_admin_fields( $id ); ?>
+                <p class="mm-desk-fields">
+                    <label>شناسه لایسنس <input name="remote_id" dir="ltr" autocomplete="off" required></label>
+                    <label>کلید لایسنس <input name="remote_key" type="password" dir="ltr" autocomplete="new-password" required></label>
+                </p>
+                <div class="mm-desk-actions">
+                    <label><input type="checkbox" name="confirmed_owner" value="1" required> مالک و دوره را در پنل تطبیق دادم.</label>
+                    <button class="button" name="operation" value="link" data-mm-confirm="این لایسنس به دسترسی دانشجو متصل شود؟">ثبت لایسنس موجود</button>
+                </div>
+            </form>
+        </details>
+
+        <details>
+            <summary>سفارش‌ها و حقوق دسترسی (<?php echo esc_html( number_format_i18n( count( $rights ) ) ); ?>)</summary>
+            <?php if ( ! $rights ) : ?><p>برای این لایسنس دسترسی ثبت نشده است.</p><?php endif; ?>
+            <ul>
+                <?php foreach ( $rights as $right ) :
+                    $order_id = (int) $right['order_id'];
+                    if ( ! array_key_exists( $order_id, $orders ) ) { $orders[ $order_id ] = current_user_can( 'edit_shop_orders' ) ? wc_get_order( $order_id ) : null; }
+                    $order = $orders[ $order_id ];
+                    $is_bundle = ! empty( $right['bundle_manifest'] );
+                    $active_bundle = $active_bundle || ( $is_bundle && 'active' === $right['state'] );
+                    ?>
+                    <li class="mm-desk-actions">
+                        <span><?php echo esc_html( $right['section_title'] ); ?> · <?php echo esc_html( $right_states[ $right['state'] ] ?? $right['state'] ); ?></span>
+                        <?php if ( $is_bundle && $right['spot_course_id'] ) : ?><code dir="ltr"><?php echo esc_html( $right['spot_course_id'] ); ?></code><?php endif; ?>
+                        <?php if ( $order ) : ?>
+                            <a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>">سفارش #<?php echo $order_id; ?></a>
+                        <?php else : ?>
+                            <span>سفارش #<?php echo $order_id; ?></span>
+                        <?php endif; ?>
+                        <?php if ( 'active' === $right['state'] && ! $is_bundle ) : ?>
+                            <form method="post" action="<?php echo esc_url( $post_url ); ?>">
+                                <?php mm_academy_access_admin_fields( $id ); ?>
+                                <input type="hidden" name="right_id" value="<?php echo (int) $right['id']; ?>">
+                                <button class="button" name="operation" value="revoke-right" data-mm-confirm="<?php echo esc_attr( 'دسترسی دانشجو به «' . $right['section_title'] . '» لغو شود؟' ); ?>">لغو این دسترسی</button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ( $active_bundle ) : ?>
+                <form method="post" class="mm-desk-actions" action="<?php echo esc_url( $post_url ); ?>">
+                    <?php mm_academy_access_admin_fields( $id ); ?>
+                    <label><input type="checkbox" name="confirmed_bundle" value="1" required> لغو تمام دوره‌های این مجموعه را تأیید می‌کنم.</label>
+                    <button class="button" name="operation" value="revoke-bundle" data-mm-confirm="تمام دسترسی‌های این مجموعه برای دانشجو لغو شود؟">لغو دسترسی مجموعه</button>
+                </form>
+            <?php endif; ?>
+        </details>
+        <?php if ( in_array( $state, array( 'revocation_required', 'needs_review' ), true ) ) : ?>
+            <form method="post" class="mm-desk-actions" action="<?php echo esc_url( $post_url ); ?>">
+                <?php mm_academy_access_admin_fields( $id ); ?>
+                <label><input type="checkbox" name="confirmed_revoked" value="1" required> لایسنس را در پنل اسپات‌پلیر کاملاً لغو کردم.</label>
+                <button class="button" name="operation" value="confirm-revoked" data-mm-confirm="لغو قطعی این لایسنس در سایت ثبت شود؟">ثبت تأیید لغو</button>
+            </form>
+        <?php endif; ?>
+        <?php mm_academy_event_history( 'license', $id ); ?>
+    </article>
+    <?php
 }
 
 function mm_academy_access_admin_operation( $id, $op, $input ) {
@@ -685,6 +789,7 @@ add_action( 'admin_post_mm_academy_access', function () {
     $id = absint( $_POST['license_id'] ?? 0 ); check_admin_referer( 'mm_access_' . $id );
     $result = mm_academy_access_admin_operation( $id, sanitize_key( $_POST['operation'] ?? '' ), wp_unslash( $_POST ) );
     if ( is_wp_error( $result ) ) { wp_die( esc_html( $result->get_error_message() ) ); }
+    if ( function_exists( 'mm_academy_desk_return' ) ) { mm_academy_desk_return( 'licenses' ); }
     wp_safe_redirect( mm_academy_spot_url( 'access', array( 'license_id'=>$id, 'saved'=>1 ) ) ); exit;
 } );
 

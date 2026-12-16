@@ -181,9 +181,8 @@ add_action( 'pre_get_posts', static function ( $query ) {
 
 function mm_academy_admin_page(): void {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
-	?>
-	<div class="wrap mm-admin-wrap" dir="rtl"><h1>آکادمی محمود مقدسی</h1><p>هر آموزش یک محصول است؛ سرفصل‌ها، قیمت‌های مستقل و ارتباط با اسپات‌پلیر را در تب «آموزش و سرفصل‌ها» مدیریت کنید.</p><div class="mm-admin-dashboard"><a class="mm-admin-card" href="<?php echo esc_url( admin_url( 'edit.php?post_type=product&mm_course=1' ) ); ?>"><h2>آموزش‌ها</h2><p>مدیریت دوره، قیمت و سرفصل‌ها</p></a><a class="mm-admin-card" href="<?php echo esc_url( admin_url( 'admin.php?page=mm-academy-settings' ) ); ?>"><h2>تنظیمات اتصال</h2><p>درگاه‌های هر ارز و سرویس‌های آموزشی</p></a><a class="mm-admin-card" href="<?php echo esc_url( function_exists( 'wc_get_page_screen_id' ) && class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' ) ); ?>"><h2>سفارش‌ها</h2><p>خریدها و سرفصل‌های هر سفارش</p></a></div><?php do_action( 'mm_academy_admin_dashboard' ); ?></div>
-	<?php
+	mm_academy_desk_page();
+	do_action( 'mm_academy_admin_dashboard' );
 }
 
 function mm_academy_settings_page(): void {
