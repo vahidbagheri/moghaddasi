@@ -20,31 +20,89 @@ final class Payping_Api {
      * POST /pay — create a payment, return its code and start URL fragment.
      */
     public function create_payment( $url, $args ) {
+        if ( is_array( $args['headers'] ?? null ) && 'Bearer ' === ( $args['headers']['Authorization'] ?? null ) ) {
+            return Result::fail( 0, __( 'توکن پی‌پینگ در تنظیمات پرداخت فروشگاه وارد نشده است. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' ) );
+        }
+
         $response = wp_safe_remote_post( $url, $args );
 
         if ( is_wp_error( $response ) ) {
-            return Result::from_wp_error( $response );
+            return self::payment_connection_error( $response );
         }
 
-        $code = wp_remote_retrieve_response_code( $response );
+        $code = (int) wp_remote_retrieve_response_code( $response );
         $body = wp_remote_retrieve_body( $response );
         $json = json_decode( (string) $body, true );
 
-        $request_id = sanitize_text_field( (string) wp_remote_retrieve_header( $response, 'x-paypingrequest-id' ) );
+        $request_id = self::payment_support_id( wp_remote_retrieve_header( $response, 'x-paypingrequest-id' ) );
 
-        if ( 200 === $code && isset( $json['paymentCode'] ) && '' !== $json['paymentCode'] ) {
+        if ( 200 === $code && is_string( $json['paymentCode'] ?? null ) && '' !== sanitize_text_field( $json['paymentCode'] ) ) {
             return Result::ok( $code )
                 ->set( 'payment_code', sanitize_text_field( (string) $json['paymentCode'] ) )
                 ->set( 'request_id', $request_id );
         }
 
-        $message = ( 200 !== $code )
-            ? self::error_message( $body, $code )
-            : __( 'تراکنش ناموفق بود', 'woo-payping-gateway' );
-
-        return Result::fail( $code, $message )
+        // The provider can echo request data in its error text. Use structured
+        // diagnostics so that checkout and order history can both use the result.
+        return Result::fail( $code, self::payment_response_message( $code, $json ) )
             ->set( 'request_id', $request_id )
-            ->set( 'trace_id', self::trace_id( $body ) );
+            ->set( 'trace_id', self::payment_support_id( $json['paypingTraceId'] ?? '' ) )
+            ->set( 'provider_code', filter_var( $json['metaData']['code'] ?? null, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1, 'max_range' => 999999 ) ) ) );
+    }
+
+    private static function payment_response_message( $status, $json ) {
+        switch ( $status ) {
+            case 200:
+                return __( 'پی‌پینگ پاسخ داد، اما کد لازم برای باز کردن درگاه را برنگرداند. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+            case 400:
+            case 422:
+                $fields = is_array( $json['errors'] ?? null ) ? array_change_key_case( $json['errors'], CASE_LOWER ) : array();
+                if ( isset( $fields['amount'] ) ) {
+                    return __( 'پی‌پینگ مبلغ سفارش را نپذیرفت. برای بررسی مبلغ با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+                }
+                if ( isset( $fields['returnurl'] ) ) {
+                    return __( 'پی‌پینگ نشانی بازگشت به فروشگاه را نپذیرفت. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+                }
+                if ( isset( $fields['payeridentity'] ) || isset( $fields['payername'] ) ) {
+                    return __( 'پی‌پینگ مشخصات پرداخت‌کننده را نپذیرفت. نام، ایمیل و شمارهٔ موبایل ثبت‌شده در سفارش را بررسی کنید.', 'woo-payping-gateway' );
+                }
+                return __( 'پی‌پینگ اطلاعات درخواست پرداخت را نپذیرفت. برای بررسی سفارش با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+            case 401:
+                return __( 'پی‌پینگ احراز هویت فروشگاه را نپذیرفت و لینک پرداخت ساخته نشد. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+            case 403:
+                return __( 'پی‌پینگ به فروشگاه اجازهٔ ساخت لینک پرداخت نداد. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+            case 404:
+                return __( 'سرویس ساخت لینک پرداخت در نشانی پی‌پینگ در دسترس نبود. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+            case 429:
+                return __( 'پی‌پینگ موقتاً درخواست پرداخت بیشتری نمی‌پذیرد. چند دقیقه بعد دوباره تلاش کنید.', 'woo-payping-gateway' );
+        }
+
+        if ( $status >= 500 && $status < 600 ) {
+            return __( 'سرویس پی‌پینگ هنگام ساخت لینک پرداخت خطا داد. کمی بعد دوباره تلاش کنید.', 'woo-payping-gateway' );
+        }
+
+        return __( 'پی‌پینگ لینک پرداخت را صادر نکرد. برای بررسی سفارش با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+    }
+
+    private static function payment_connection_error( $error ) {
+        $curl_code = preg_match( '/\bcURL error (\d{1,3}):/i', $error->get_error_message(), $matches ) ? (int) $matches[1] : 0;
+        if ( 28 === $curl_code ) {
+            $message = __( 'پاسخ پی‌پینگ به‌موقع نرسید. کمی بعد دوباره تلاش کنید.', 'woo-payping-gateway' );
+        } elseif ( 6 === $curl_code ) {
+            $message = __( 'سرور فروشگاه نتوانست نشانی پی‌پینگ را پیدا کند. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+        } elseif ( in_array( $curl_code, array( 35, 51, 60, 77 ), true ) ) {
+            $message = __( 'برقراری ارتباط امن فروشگاه با پی‌پینگ ناموفق بود. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+        } elseif ( 'http_request_not_executed' === $error->get_error_code() ) {
+            $message = __( 'تنظیمات وردپرس اجازهٔ ارتباط با پی‌پینگ را نداد. با پشتیبانی فروشگاه تماس بگیرید.', 'woo-payping-gateway' );
+        } else {
+            $message = __( 'سرور فروشگاه نتوانست از پی‌پینگ پاسخ بگیرد. کمی بعد دوباره تلاش کنید.', 'woo-payping-gateway' );
+        }
+
+        return Result::fail( 0, $message )->set( 'curl_code', $curl_code );
+    }
+
+    private static function payment_support_id( $value ) {
+        return is_string( $value ) && preg_match( '/\A[A-Za-z0-9_:\-]{1,100}\z/', $value ) ? $value : '';
     }
 
     /**

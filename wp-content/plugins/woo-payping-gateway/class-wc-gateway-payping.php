@@ -138,12 +138,16 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
         }
 
         public function process_payment( $order_id ) {
-            $order   = wc_get_order( $order_id );
+            $order = wc_get_order( $order_id );
+            if ( ! $order ) {
+                wc_add_notice( __( 'سفارش برای شروع پرداخت پی‌پینگ پیدا نشد. لطفاً به سبد خرید برگردید.', 'woo-payping-gateway' ), 'error' );
+                return array( 'result' => 'failure' );
+            }
+
             $pay_url = $this->get_payment_start_url( $order );
 
             if ( is_wp_error( $pay_url ) ) {
-                $this->record_send_failure( $order, $pay_url );
-                wc_add_notice( $this->get_failed_notice( $pay_url->get_error_message() ), 'error' );
+                $this->show_payment_start_failure( $order, $pay_url );
 
                 return array( 'result' => 'failure' );
             }
@@ -184,8 +188,7 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
             $pay_url = $this->get_payment_start_url( $order );
 
             if ( is_wp_error( $pay_url ) ) {
-                $this->record_send_failure( $order, $pay_url );
-                wc_add_notice( $this->get_failed_notice( $pay_url->get_error_message() ), 'error' );
+                $this->show_payment_start_failure( $order, $pay_url );
 
                 wp_safe_redirect( $order->get_checkout_payment_url() );
                 exit;
@@ -272,7 +275,7 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
                 'headers' => [
                     'X-Platform'         => 'woocommerce',
                     'X-Platform-Version' => WOO_PAYPING_VERSION,
-                    'Authorization'      => 'Bearer ' . $this->paypingToken,
+                    'Authorization'      => 'Bearer ' . trim( (string) $this->paypingToken ),
                     'Content-Type'       => 'application/json',
                     'Accept'             => 'application/json'
                 ]
@@ -296,29 +299,58 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'WC_payping' ) ) {
                 return sprintf( '%s/pay/start/%s', $this->baseurl, $payment_code );
             }
 
-            $Message = $result->message;
-
-            $ERR_ID = $result->get( 'request_id' );
-            if ( $ERR_ID ) {
-                $Message .= ' | ' . __( 'شناسه درخواست', 'woo-payping-gateway' ) . ': ' . $ERR_ID;
-            }
-
-            // Keep the trace id from the error body for the order panel.
-            $error_details = [];
-            $trace_id      = $result->get( 'trace_id' );
-            if ( $trace_id ) {
-                $error_details['trace_id'] = $trace_id;
-            }
-
-            return new WP_Error( 'payping_send_to_gateway', $Message, $error_details );
+            return new WP_Error( 'payping_send_to_gateway', $result->message, array(
+                'status'        => $result->status_code,
+                'provider_code' => $result->get( 'provider_code' ),
+                'curl_code'     => $result->get( 'curl_code' ),
+                'request_id'    => $result->get( 'request_id' ),
+                'trace_id'      => $result->get( 'trace_id' ),
+            ) );
         }
 
-        private function record_send_failure( $order, $error ) {
-            $Message = is_wp_error( $error ) ? $error->get_error_message() : $error;
-            $details = is_wp_error( $error ) ? (array) $error->get_error_data() : [];
+        private function show_payment_start_failure( $order, $error ) {
+            $details = $error->get_error_data();
+            $reason  = $error->get_error_message();
+            if ( $details['status'] ) {
+                $reason .= ' ' . sprintf( __( 'کد پاسخ درگاه %d است.', 'woo-payping-gateway' ), $details['status'] );
+            }
 
-            Payping_Order_Panel::log_event( $order, 'error', __( 'خطا در هنگام ارسال به بانک: ', 'woo-payping-gateway' ) . $Message, $details );
-            do_action( 'woo_payping_Send_to_Gateway_Failed', $order->get_id(), $Message );
+            $diagnostics = array();
+            if ( in_array( $details['status'], array( 401, 403 ), true ) ) {
+                $diagnostics[] = __( 'اعتبار و مجوز پرداخت توکن، دامنهٔ ثبت‌شده و IP خروجی هاست را در پنل پی‌پینگ بررسی کنید.', 'woo-payping-gateway' );
+            }
+            foreach ( array(
+                'provider_code' => __( 'کد پی‌پینگ %s', 'woo-payping-gateway' ),
+                'curl_code'     => __( 'کد ارتباط cURL %s', 'woo-payping-gateway' ),
+                'request_id'    => __( 'شناسهٔ درخواست %s', 'woo-payping-gateway' ),
+            ) as $key => $format ) {
+                if ( $details[ $key ] ) {
+                    $diagnostics[] = sprintf( $format, $details[ $key ] );
+                }
+            }
+
+            $heading = __( 'ورود به درگاه پی‌پینگ ممکن نشد.', 'woo-payping-gateway' );
+            $message = implode( ' ', array_merge( array( $reason ), $diagnostics ) );
+            Payping_Order_Panel::log_event( $order, 'error', $heading . ' ' . $message, $details );
+            do_action( 'woo_payping_Send_to_Gateway_Failed', $order->get_id(), $message );
+
+            if ( current_user_can( 'manage_woocommerce' ) ) {
+                $reason = $message;
+                if ( $details['trace_id'] ) {
+                    $reason .= ' ' . sprintf( __( 'شناسهٔ پیگیری پی‌پینگ %s', 'woo-payping-gateway' ), $details['trace_id'] );
+                }
+            }
+
+            $template = (string) $this->failed_massage;
+            if ( '' === $template || $template === ( $this->form_fields['failed_massage']['default'] ?? '' ) ) {
+                $notice = '<strong>' . esc_html( $heading ) . '</strong> ' . esc_html( $reason );
+            } else {
+                $notice = $this->get_failed_notice( esc_html( $reason ) );
+                if ( false === strpos( $template, '{fault}' ) ) {
+                    $notice .= ' <p>' . esc_html( $reason ) . '</p>';
+                }
+            }
+            wc_add_notice( $notice, 'error' );
         }
 
         /**
