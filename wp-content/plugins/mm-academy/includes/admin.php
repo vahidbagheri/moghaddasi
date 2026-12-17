@@ -206,11 +206,12 @@ add_action( 'admin_post_mm_academy_settings', static function () {
 	check_admin_referer( 'mm_academy_settings' );
 	$posted = isset( $_POST['mm_settings'] ) && is_array( $_POST['mm_settings'] ) ? wp_unslash( $_POST['mm_settings'] ) : array();
 	$settings = mm_academy_settings();
-	$known = array_diff( array_keys( WC()->payment_gateways()->payment_gateways() ), array( 'cod' ) );
+	$known = array_diff( array_map( 'strval', array_keys( WC()->payment_gateways()->payment_gateways() ) ), array( 'cod' ) );
 	foreach ( array( 'irr','usd' ) as $currency ) {
 		$key = 'gateways_' . $currency;
-		$values = is_array( $posted[ $key ] ?? null ) ? array_map( 'sanitize_key', $posted[ $key ] ) : array();
-		$settings[ $key ] = array_values( array_intersect( $known, $values ) );
+		$values = is_array( $posted[ $key ] ?? null ) ? $posted[ $key ] : array();
+		// Gateway IDs are case-sensitive in WooCommerce, including PayPing's WC_payping.
+		$settings[ $key ] = array_values( array_filter( $known, static fn( $id ) => in_array( $id, $values, true ) ) );
 	}
 	$settings = apply_filters( 'mm_academy_sanitize_settings', $settings, $posted );
 	update_option( 'mm_academy_settings', $settings, false );
