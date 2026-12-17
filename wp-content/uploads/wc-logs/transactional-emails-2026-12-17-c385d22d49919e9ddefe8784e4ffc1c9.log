@@ -1,0 +1,4 @@
+2026-12-17T10:02:41+00:00 NOTICE Email "customer_new_account" for user #2 not sent: no_recipient CONTEXT: {"email_type":"customer_new_account","status":"skipped","recipient":"guest","reason":"no_recipient","user":2}
+2026-12-17T10:12:55+00:00 INFO Email "admin_payment_gateway_enabled" sent CONTEXT: {"email_type":"admin_payment_gateway_enabled","status":"sent","recipient":"academy_admin","WC_payping":null}
+2026-12-17T10:20:51+00:00 INFO Email "new_order" for order #230 sent CONTEXT: {"email_type":"new_order","status":"sent","recipient":"academy_admin","order":230}
+2026-12-17T10:20:51+00:00 INFO Email "customer_on_hold_order" for order #230 sent CONTEXT: {"email_type":"customer_on_hold_order","status":"sent","recipient":"guest","order":230}
