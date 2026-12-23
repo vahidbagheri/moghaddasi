@@ -41,6 +41,8 @@ add_filter( 'number_format_i18n', 'cn_child_localize_formatted_number', 2000 );
 
 // Add the academy bridge without replacing any parent VoiceWeb feature.
 require_once __DIR__ . '/inc/academy-bootstrap.php';
+require_once __DIR__ . '/inc/podcast-registration.php';
+require_once __DIR__ . '/inc/podcasts.php';
 
 add_filter( 'cn/page-keys', static function ( array $keys ): array {
 	if ( is_front_page() ) {

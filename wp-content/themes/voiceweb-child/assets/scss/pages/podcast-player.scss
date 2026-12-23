@@ -1,0 +1,159 @@
+.mm-podcast-player {
+  --player-accent: var(--mm-podcast-accent, #355f91);
+  container-type: inline-size;
+  min-inline-size: 0;
+  padding: .75rem 1rem;
+  color: var(--mm-ink, #303953);
+  background: #edf3fa;
+  border-radius: 1.125rem;
+}
+
+.mm-podcast-player [hidden] { display: none; }
+.mm-podcast-player audio { display: block; inline-size: 100%; }
+
+.mm-podcast-player__controls,
+.mm-podcast-player__options {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+}
+
+.mm-podcast-player__controls { flex-wrap: wrap; row-gap: .25rem; }
+.mm-podcast-player__options { gap: .25rem; }
+
+.mm-podcast-player button,
+.mm-podcast-player select {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: color .18s, background-color .18s;
+}
+
+.mm-podcast-player button { inline-size: 2.75rem; flex: none; }
+.mm-podcast-player button svg { inline-size: 1.35rem; block-size: 1.35rem; }
+.mm-podcast-player button:hover { background: #d9e6f4; }
+
+.mm-podcast-player .mm-podcast-player__play {
+  inline-size: 3rem;
+  block-size: 3rem;
+  color: #fff;
+  background: var(--mm-ink, #303953);
+  box-shadow: 0 4px 10px #3039531f;
+}
+
+.mm-podcast-player .mm-podcast-player__play:hover { background: var(--player-accent); }
+
+.mm-podcast-player .mm-podcast-player__play.is-playing {
+  color: var(--mm-ink, #303953);
+  background: var(--mm-leaf, #c3eab6);
+}
+
+.mm-podcast-player__play.is-playing path:first-of-type,
+.mm-podcast-player__play:not(.is-playing) path:last-of-type,
+.mm-podcast-player__mute.is-muted path:first-of-type,
+.mm-podcast-player__mute:not(.is-muted) path:last-of-type {
+  display: none;
+}
+
+.mm-podcast-player__play.is-waiting {
+  outline: 2px dashed var(--player-accent);
+  outline-offset: 2px;
+}
+
+.mm-podcast-player__timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  flex: 1 1 15rem;
+  font-size: .875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.mm-podcast-player [data-duration] { color: var(--mm-muted, #495a71); }
+
+.mm-podcast-player select {
+  appearance: auto;
+  padding-inline: .5rem;
+  margin-inline-end: .25rem;
+  border: 1px solid #b9ccdf;
+  border-radius: .875rem;
+  background: white;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.mm-podcast-player input[type="range"] {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 2.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: linear-gradient(to right, var(--player-accent) var(--played), #bbcfe2 var(--played)) center / 100% .375rem no-repeat;
+  cursor: pointer;
+}
+
+.mm-podcast-player__options input[type="range"] { inline-size: 5.25rem; }
+.mm-podcast-player input[type="range"]:disabled { cursor: default; opacity: .65; }
+
+.mm-podcast-player input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--player-accent);
+  box-shadow: 0 1px 5px #19395e45;
+}
+
+.mm-podcast-player input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--player-accent);
+  box-shadow: 0 1px 5px #19395e45;
+}
+
+.mm-podcast-player :is(button, input, select, a):focus-visible {
+  outline: 3px solid var(--player-accent);
+  outline-offset: 3px;
+}
+
+.mm-podcast-player__error { margin-block-start: .5rem; color: #882b35; }
+.mm-podcast-player__error a { color: var(--player-accent); border-bottom: 1px solid; }
+
+@container (max-width: 36rem) {
+  .mm-podcast-player__timeline { flex-basis: 0; min-inline-size: 0; }
+  .mm-podcast-player__options { flex-basis: 100%; }
+  .mm-podcast-player__options input[type="range"] { flex: 1; }
+}
+
+@container (max-width: 23rem) {
+  .mm-podcast-player__timeline { row-gap: 0; }
+  .mm-podcast-player__timeline input { grid-area: 1 / 1 / 2 / -1; }
+  .mm-podcast-player [data-duration] { grid-column: 3; }
+}
+
+@media (forced-colors: active) {
+  .mm-podcast-player input[type="range"] { appearance: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-podcast-player button,
+  .mm-podcast-player select { transition: none; }
+}

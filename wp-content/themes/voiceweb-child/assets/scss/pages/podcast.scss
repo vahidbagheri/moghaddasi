@@ -1,0 +1,62 @@
+/* Shared collection artwork and metadata. */
+.mm-podcast-page .screen-reader-text, .mm-podcast-stats .screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.mm-podcast-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 1rem;
+  color: #fff;
+  background:
+    repeating-radial-gradient(circle at center, transparent 0 12%, #def6ff16 12.1% calc(12% + 1px)),
+    linear-gradient(135deg, #29334e 12%, #3c638c 63%, #6199ce);
+}
+
+.mm-podcast-cover img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mm-podcast-cover .mm-podcast-cover__art {
+  width: 46%;
+  height: auto;
+  filter: drop-shadow(0 5px 8px #13244755);
+}
+
+.mm-podcast-stats,
+.mm-podcast-stats > span {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.mm-podcast-stats {
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.mm-podcast-stats svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

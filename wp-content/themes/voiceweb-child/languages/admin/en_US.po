@@ -13,3 +13,43 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: voiceweb-child-admin\n"
+
+#: inc/podcast-registration.php
+msgid "Podcast episodes"
+msgstr "Podcast episodes"
+
+#: inc/podcast-registration.php
+msgid "Episode list"
+msgstr "Episode list"
+
+#: inc/podcast-registration.php
+msgid "Drag rows to reorder episodes. Episodes without an audio file appear as unavailable."
+msgstr "Drag rows to reorder episodes. Episodes without an audio file appear as unavailable."
+
+#: inc/podcast-registration.php
+msgid "Add episode"
+msgstr "Add episode"
+
+#: inc/podcast-registration.php
+msgid "Episode title"
+msgstr "Episode title"
+
+#: inc/podcast-registration.php
+msgid "Episode audio file"
+msgstr "Episode audio file"
+
+#: inc/podcast-registration.php
+msgid "Use MP3 for the widest browser support."
+msgstr "Use MP3 for the widest browser support."
+
+#: inc/podcast-registration.php
+msgid "Episode description"
+msgstr "Episode description"
+
+#: inc/podcast-registration.php
+msgid "Select a supported audio file from the media library."
+msgstr "Select a supported audio file from the media library."
+
+#: inc/podcast-registration.php
+msgid "Activate ACF PRO to edit podcast episodes."
+msgstr "Activate ACF PRO to edit podcast episodes."

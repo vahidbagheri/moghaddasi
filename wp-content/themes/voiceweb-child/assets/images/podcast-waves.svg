@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="#8bc3fe" stop-opacity=".4"/>
+      <stop offset=".38" stop-color="#c3eab6"/>
+      <stop offset=".75" stop-color="#9bcaff" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#b6cfe3" stop-opacity="0"/>
+    </linearGradient>
+    <path id="a" d="M-20 58C70 44 84 280 172 176S266 -87 380 126 502 117 720 156" stroke="url(#fade)"/>
+    <path id="b" d="M-20 150C90 135 135 -33 234 125S350 294 420 145 542 142 720 145" stroke="url(#fade)"/>
+    <g id="ribbon">
+      <use href="#a"/>
+      <use href="#a" transform="translate(0 6) scale(1 .96)"/>
+      <use href="#a" transform="translate(0 12) scale(1 .92)"/>
+      <use href="#a" transform="translate(0 18) scale(1 .88)"/>
+      <use href="#a" transform="translate(0 24) scale(1 .84)"/>
+    </g>
+    <g id="echo">
+      <use href="#b"/>
+      <use href="#b" transform="translate(-6 4)"/>
+      <use href="#b" transform="translate(-12 8)"/>
+      <use href="#b" transform="translate(-18 12)"/>
+    </g>
+  </defs>
+  <use href="#ribbon" opacity=".85"/>
+  <use href="#ribbon" transform="translate(0 30) scale(1 .8)" opacity=".52"/>
+  <use href="#ribbon" transform="translate(0 54) scale(1 .64)" opacity=".32"/>
+  <use href="#ribbon" transform="translate(0 73) scale(1 .512)" opacity=".19"/>
+  <use href="#echo" opacity=".6"/>
+  <use href="#echo" transform="translate(-24 16)" opacity=".36"/>
+  <use href="#echo" transform="translate(-48 32)" opacity=".17"/>
+</svg>

@@ -16,6 +16,7 @@ $arrivals = voiceweb_front_products( 'arrivals' );
 		<?php if ( voiceweb_front_enabled( 'offers' ) ) { get_template_part( 'template-parts/front/products', null, array( 'section' => 'offers', 'shop' => $shop ) ); } ?>
 		<?php get_template_part( 'template-parts/front/story' ); ?>
 		<?php get_template_part( 'template-parts/front/about' ); ?>
+		<?php get_template_part( 'template-parts/front/podcasts' ); ?>
 		<?php get_template_part( 'template-parts/front/blog', null, array( 'blog_url' => $blog_url ) ); ?>
 		<?php get_template_part( 'template-parts/front/faq' ); ?>
 		<?php get_template_part( 'template-parts/front/academy-guide' ); ?>

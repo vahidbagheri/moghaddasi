@@ -13,3 +13,43 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: voiceweb-child-admin\n"
+
+#: inc/podcast-registration.php
+msgid "Podcast episodes"
+msgstr "قسمت‌های پادکست"
+
+#: inc/podcast-registration.php
+msgid "Episode list"
+msgstr "فهرست قسمت‌ها"
+
+#: inc/podcast-registration.php
+msgid "Drag rows to reorder episodes. Episodes without an audio file appear as unavailable."
+msgstr "برای تغییر ترتیب، ردیف‌ها را جابه‌جا کنید. برای قسمت‌های بدون فایل صوتی، پیام در دسترس نبودن صدا نمایش داده می‌شود."
+
+#: inc/podcast-registration.php
+msgid "Add episode"
+msgstr "افزودن قسمت"
+
+#: inc/podcast-registration.php
+msgid "Episode title"
+msgstr "عنوان قسمت"
+
+#: inc/podcast-registration.php
+msgid "Episode audio file"
+msgstr "فایل صوتی قسمت"
+
+#: inc/podcast-registration.php
+msgid "Use MP3 for the widest browser support."
+msgstr "برای پخش در بیشتر مرورگرها، فرمت MP3 پیشنهاد می‌شود."
+
+#: inc/podcast-registration.php
+msgid "Episode description"
+msgstr "توضیحات قسمت"
+
+#: inc/podcast-registration.php
+msgid "Select a supported audio file from the media library."
+msgstr "یک فایل صوتی مجاز از کتابخانه رسانه انتخاب کنید."
+
+#: inc/podcast-registration.php
+msgid "Activate ACF PRO to edit podcast episodes."
+msgstr "برای ویرایش قسمت‌های پادکست، افزونه ACF PRO را فعال کنید."
