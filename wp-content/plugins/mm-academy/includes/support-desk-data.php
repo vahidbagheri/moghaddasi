@@ -45,6 +45,9 @@ function mm_academy_desk_search_sql( string $q ): string {
 		'mm_activation_requests' => array(),
 		'mm_device_replacements' => array( $wpdb->prepare( 'r.remote_id=%s', $digits ) ),
 	);
+	if ( preg_match( '/^[a-f0-9]{24}$/iD', $digits ) && mm_academy_license_history_ready() ) {
+		$predicates['mm_licenses'][] = $wpdb->prepare( 'r.revoked_history LIKE %s', '%"remote_id":"' . strtolower( $digits ) . '"%' );
+	}
 	if ( preg_match( '/^#?([1-9][0-9]{0,17})$/D', $digits, $id ) ) {
 		$matches[] = $wpdb->prepare( 's.user_id=%d', $id[1] );
 		// WooCommerce may already have the order before the first entitlement is recorded.
@@ -67,6 +70,10 @@ function mm_academy_desk_search_sql( string $q ): string {
 		if ( 'mm_device_replacements' !== $table ) {
 			$join = "LEFT JOIN {$wpdb->posts} p ON p.ID=r.course_id";
 			$clauses[] = $wpdb->prepare( 'r.license_scope=%s OR p.post_title LIKE %s', $digits, $like );
+			if ( 'mm_entitlements' === $table ) {
+				$join .= " LEFT JOIN {$wpdb->prefix}woocommerce_order_items i ON i.order_item_id=r.order_item_id AND i.order_id=r.order_id AND i.order_item_type='line_item'";
+				$clauses[] = $wpdb->prepare( 'i.order_item_name LIKE %s', $like );
+			}
 		}
 		$matches[] = "EXISTS (SELECT 1 FROM {$wpdb->prefix}$table r $join WHERE r.user_id=s.user_id AND (" . implode( ' OR ', $clauses ) . '))';
 	}
@@ -87,10 +94,10 @@ function mm_academy_desk_query( string $q, string $filter, int $page, int $limit
 		'mm_license_support' => array( 'tickets' => "SUM(state IN ('new','reviewing'))" ),
 		'mm_licenses' => array(
 			'licenses'  => 'COUNT(*)',
-			'attention' => "SUM(state IN ('needs_review','error','sync_rejected','needs_configuration','revocation_required'))",
+			'attention' => 'SUM(' . mm_academy_license_attention_sql( 'a' ) . ')',
 			'active'    => "SUM(state='active')",
 			'pending'   => "SUM(state IN ('pending','creating','syncing'))",
-			'revoked'   => "SUM(state='revoked')",
+			'revoked'   => "SUM(state='revoked' AND NOT " . mm_academy_license_attention_sql( 'a' ) . ')',
 			'inactive'  => "SUM(state='inactive')",
 		),
 		'mm_device_replacements' => array( 'devices' => "SUM(state NOT IN ('completed','rejected'))" ),
@@ -159,10 +166,12 @@ function mm_academy_desk_query( string $q, string $filter, int $page, int $limit
 	cache_users( $ids );
 	$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$titles = $wpdb->get_results( $wpdb->prepare(
-		"SELECT e.user_id,e.course_id,p.post_title FROM (
+		"SELECT e.user_id,e.course_id,COALESCE(NULLIF(i.order_item_name,''),NULLIF(p.post_title,''),r.section_title) AS post_title FROM (
 			SELECT user_id,course_id,MAX(id) AS latest FROM {$wpdb->prefix}mm_entitlements
 			WHERE state='active' AND user_id IN ($placeholders) GROUP BY user_id,course_id
-		) e LEFT JOIN {$wpdb->posts} p ON p.ID=e.course_id ORDER BY e.latest DESC", $ids
+		) e JOIN {$wpdb->prefix}mm_entitlements r ON r.id=e.latest
+		LEFT JOIN {$wpdb->prefix}woocommerce_order_items i ON i.order_item_id=r.order_item_id AND i.order_id=r.order_id AND i.order_item_type='line_item'
+		LEFT JOIN {$wpdb->posts} p ON p.ID=e.course_id ORDER BY e.latest DESC", $ids
 	), ARRAY_A );
 	if ( $wpdb->last_error ) { return $result + array( 'error' => true ); }
 	foreach ( (array) $titles as $title ) {

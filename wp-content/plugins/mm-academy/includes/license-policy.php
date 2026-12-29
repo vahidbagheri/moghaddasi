@@ -14,13 +14,21 @@ function mm_academy_requested_scope(): string {
     return $raw;
 }
 
-/** A title from the entitlement snapshot, not mutable catalogue metadata. */
+/** The same order line survives product deletion under HPOS and classic storage. */
 function mm_academy_scoped_title( int $user_id, int $course_id, string $scope ): string {
     global $wpdb;
-    $title = get_the_title( $course_id );
-    if ( $scope === '' ) { return $title; }
-    $part = $wpdb->get_var( $wpdb->prepare( "SELECT section_title FROM {$wpdb->prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND license_scope=%s ORDER BY id ASC LIMIT 1", $user_id, $course_id, $scope ) );
-    return $title . ' — ' . ( $part ?: $scope );
+    $right = $wpdb->get_row( $wpdb->prepare(
+        "SELECT e.section_title, i.order_item_name FROM {$wpdb->prefix}mm_entitlements e
+        LEFT JOIN {$wpdb->prefix}woocommerce_order_items i
+            ON i.order_item_id=e.order_item_id AND i.order_id=e.order_id AND i.order_item_type='line_item'
+        WHERE e.user_id=%d AND e.course_id=%d AND e.license_scope=%s
+        ORDER BY (e.state='active') DESC, e.id ASC LIMIT 1",
+        $user_id, $course_id, $scope
+    ), ARRAY_A );
+    $title = trim( (string) ( $right['order_item_name'] ?? '' ) ) ?: get_the_title( $course_id );
+    $part = trim( (string) ( $right['section_title'] ?? '' ) );
+    if ( ! $title ) { return $part ?: 'دورهٔ #' . $course_id; }
+    return $scope !== '' && $part !== $title ? $title . ' — ' . ( $part ?: $scope ) : $title;
 }
 
 function mm_academy_platforms(): array {
@@ -57,6 +65,18 @@ function mm_academy_device_policy( int $course_id ): array {
 		'price_usd' => $stored['price_usd'],
 	);
 }
+
+// Pending licenses from older checkouts may have no snapshot yet. Preserve
+// their last known allowance before WordPress removes the product metadata.
+add_action( 'before_delete_post', static function ( $id, $post ) {
+	if ( 'product' !== $post->post_type || '4' !== get_option( 'mm_academy_access_schema' ) || ! metadata_exists( 'post', $id, '_mm_license_policy' ) ) { return; }
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare(
+		"UPDATE {$wpdb->prefix}mm_licenses SET policy_snapshot=%s
+		WHERE course_id=%d AND (policy_snapshot IS NULL OR policy_snapshot='')",
+		wp_json_encode( mm_academy_device_policy( $id ) ), $id
+	) );
+}, 10, 2 );
 
 /** A policy is frozen at first entitlement; subsequent product edits do not silently reduce existing rights. */
 function mm_academy_license_policy_snapshot( int $user_id, int $course_id, ?array $row = null ): array {
@@ -247,7 +267,7 @@ function mm_academy_activation_quote( int $user_id, int $course_id, string $plat
 	}
 	return array( 'course_id' => $course_id, 'platform' => $platform, 'currency' => $currency,
 		'minor' => $minor, 'amount' => mm_academy_decimal( $minor, $currency ),
-		'quota' => $current, 'title' => $scope === '' ? get_the_title( $course_id ) : mm_academy_scoped_title( $user_id, $course_id, $scope ), 'license_scope' => $scope );
+		'quota' => $current, 'title' => mm_academy_scoped_title( $user_id, $course_id, $scope ), 'license_scope' => $scope );
 }
 
 /** The reservation key is atomic in SQL and prevents duplicate pending payment attempts. */
@@ -428,6 +448,13 @@ add_action( 'admin_post_mm_academy_license_again', static function () {
 	exit;
 } );
 
+/** Shared by order details, the library and device management after ownership checks. */
+function mm_academy_customer_key_visible( array $license ): bool {
+    return ! empty( $license['license_key'] ) && in_array( $license['state'] ?? '', array(
+        'active', 'pending', 'syncing', 'error', 'sync_rejected', 'needs_configuration',
+    ), true );
+}
+
 /** A single platform-specific card displays the same key, plus exact quotas. */
 function mm_academy_license_portal_card( array $license ): void {
     $user_id   = get_current_user_id();
@@ -441,19 +468,22 @@ function mm_academy_license_portal_card( array $license ): void {
     $currency    = mm_academy_currency();
     $policy      = mm_academy_device_policy( $course_id );
     $price       = $policy[ 'price_' . strtolower( $currency ) ] ?? '';
-    $title       = $scope === '' ? get_the_title( $course_id ) : mm_academy_scoped_title( $user_id, $course_id, $scope );
+    $title       = mm_academy_scoped_title( $user_id, $course_id, $scope );
     $key         = (string) ( $license['license_key'] ?? '' );
-    $is_ready    = $key !== '' && ! in_array( (string) $license['state'], array( 'needs_review', 'revoked', 'revocation_required' ), true );
+    $is_ready    = mm_academy_customer_key_visible( $license );
+    $is_revoked  = 'revoked' === $license['state'];
     $is_active   = $is_ready && (string) $license['state'] === 'active';
     $state_title = $is_active ? 'دسترسی فعال' : ( $is_ready ? 'در حال همگام‌سازی' : 'در انتظار صدور یا بررسی' );
     $state_class = $is_active ? 'active' : ( $is_ready ? 'pending' : 'review' );
+    if ( $is_revoked ) { $state_title = 'لایسنس باطل شده است'; }
     if ( $is_ready && in_array( $license['state'], array( 'error', 'sync_rejected' ), true ) ) {
         $state_title = 'همگام‌سازی نیاز به بررسی دارد';
         $state_class = 'review';
     }
     $key_id      = 'mm-license-key-' . absint( $license['id'] ?? 0 );
-    $course_link = get_permalink( $course_id );
-    $thumbnail   = get_the_post_thumbnail( $course_id, 'thumbnail', array( 'class' => 'mm-license-card__cover', 'alt' => '', 'loading' => 'lazy' ) );
+    $published   = 'publish' === get_post_status( $course_id ) && mm_academy_is_course( $course_id );
+    $course_link = $published ? get_permalink( $course_id ) : '';
+    $thumbnail   = $published ? get_the_post_thumbnail( $course_id, 'thumbnail', array( 'class' => 'mm-license-card__cover', 'alt' => '', 'loading' => 'lazy' ) ) : '';
     $receipt     = is_order_received_page();
     ?>
     <article class="mm-license-card<?php echo $receipt ? ' mm-license-card--receipt' : ''; ?>" dir="rtl" aria-label="<?php echo esc_attr( 'دسترسی دوره ' . $title ); ?>">
@@ -469,6 +499,8 @@ function mm_academy_license_portal_card( array $license ): void {
                     <h3><?php echo esc_html( $title ); ?></h3>
                     <?php if ( $course_link ) : ?>
                         <a class="mm-license-course-link" href="<?php echo esc_url( $course_link ); ?>">مشاهدهٔ سرفصل‌های دوره <span aria-hidden="true">←</span></a>
+                    <?php else : ?>
+                        <small>صفحهٔ دوره در دسترس نیست. اطلاعات خرید شما محفوظ است.</small>
                     <?php endif; ?>
                 </div>
             </div>
@@ -478,10 +510,10 @@ function mm_academy_license_portal_card( array $license ): void {
         </div>
 
         <div class="mm-license-metrics" aria-label="خلاصه دسترسی">
-            <div class="mm-license-metric"><span><?php echo ! empty( $license['spot_courses'] ) || mm_academy_is_bundle( $course_id ) ? 'دوره‌های مجموعه' : 'سرفصل‌های خریداری‌شده'; ?></span><strong><?php echo esc_html( number_format_i18n( count( $rights ) ) ); ?></strong></div>
+            <div class="mm-license-metric"><span><?php echo ! empty( $license['spot_courses'] ) || $scope !== '' ? 'دوره‌های مجموعه' : 'سرفصل‌های خریداری‌شده'; ?></span><strong><?php echo esc_html( number_format_i18n( count( $rights ) ) ); ?></strong></div>
             <div class="mm-license-metric"><span>سقف کل دستگاه‌ها</span><strong><?php echo esc_html( number_format_i18n( absint( $quota['p0'] ?? 0 ) ) ); ?></strong></div>
             <?php if ( ! $receipt ) : ?>
-                <div class="mm-license-metric"><span>کلید اختصاصی دوره</span><strong><?php echo $is_ready ? 'آمادهٔ استفاده' : 'در حال آماده‌سازی'; ?></strong></div>
+                <div class="mm-license-metric"><span>کلید اختصاصی دوره</span><strong><?php echo $is_ready ? 'آمادهٔ استفاده' : ( $is_revoked ? 'باطل شده' : 'در حال آماده‌سازی' ); ?></strong></div>
             <?php endif; ?>
         </div>
 
@@ -489,7 +521,7 @@ function mm_academy_license_portal_card( array $license ): void {
             <div class="mm-license-secret__heading">
                 <div>
                     <h4 id="<?php echo esc_attr( $key_id . '-title' ); ?>">کلید ورود به اسپات‌پلیر</h4>
-                    <?php if ( ! $receipt || $is_ready ) : ?>
+                    <?php if ( ! $is_revoked && ( ! $receipt || $is_ready ) ) : ?>
                         <p><?php echo ! empty( $license['spot_courses'] ) ? 'دوره‌های این مجموعه با همین کلید باز می‌شوند.' : 'این کلید برای همهٔ سیستم‌عامل‌های مجاز دوره قابل استفاده است.'; ?></p>
                     <?php endif; ?>
                 </div>
@@ -501,6 +533,8 @@ function mm_academy_license_portal_card( array $license ): void {
                     <textarea id="<?php echo esc_attr( $key_id ); ?>" class="mm-license-key" rows="2" readonly dir="ltr" spellcheck="false"><?php echo esc_textarea( $key ); ?></textarea>
                     <button class="button mm-button-copy" type="button" data-mm-copy="<?php echo esc_attr( $key_id ); ?>" data-mm-copy-original="کپی لایسنس">کپی لایسنس</button>
                 </div>
+            <?php elseif ( $is_revoked ) : ?>
+                <p class="mm-license-secret__waiting" role="status">کلید قبلی باطل شده است. خرید شما محفوظ است. برای دریافت کلید جدید درخواست بررسی لایسنس ثبت کنید.</p>
             <?php else : ?>
                 <p class="mm-license-secret__waiting" role="status">سفارش ثبت شده است. پس از دریافت تأیید صدور یا پایان بررسی، کلید در همین قسمت نمایش داده می‌شود.</p>
             <?php endif; ?>
@@ -515,7 +549,7 @@ function mm_academy_license_portal_card( array $license ): void {
         <?php else : ?>
         <section class="mm-license-platforms" aria-label="سیستم‌عامل‌ها و دستگاه‌های مجاز">
             <div class="mm-license-platforms__head">
-                <div><h4>سهمیهٔ فعال‌سازی دستگاه‌ها</h4><p>سقف مجاز هر سیستم‌عامل را ببینید و در صورت نیاز دستگاه اضافه بخرید.</p></div>
+                <div><h4>سهمیهٔ فعال‌سازی دستگاه‌ها</h4><p>سقف مجاز هر سیستم‌عامل را اینجا ببینید.</p></div>
                 <span class="mm-license-total"><?php echo esc_html( number_format_i18n( absint( $quota['p0'] ?? 0 ) ) ); ?> دستگاه در مجموع</span>
             </div>
         <?php endif; ?>
@@ -535,7 +569,7 @@ function mm_academy_license_portal_card( array $license ): void {
                         <div class="mm-platform__heading"><span class="mm-platform__icon" aria-hidden="true"><?php echo esc_html( $platform_codes[ $platform ] ?? 'APP' ); ?></span><div><h5><?php echo esc_html( $name ); ?></h5><span>فعال‌سازی با کلید همین دوره</span></div></div>
                         <div class="mm-platform__quota"><span>سقف مجاز</span><strong><?php echo esc_html( number_format_i18n( absint( $quota[ $platform ] ) ) ); ?> دستگاه</strong></div>
                         <?php
-                        if ( absint( $quota['p0'] ?? 0 ) < 99 && absint( $quota[ $platform ] ) < 99 ) :
+                        if ( $published && $is_active && absint( $quota['p0'] ?? 0 ) < 99 && absint( $quota[ $platform ] ) < 99 ) :
                             $quote = mm_academy_activation_quote( $user_id, $course_id, $platform, $currency, $scope );
                             if ( ! is_wp_error( $quote ) ) :
                                 ?>

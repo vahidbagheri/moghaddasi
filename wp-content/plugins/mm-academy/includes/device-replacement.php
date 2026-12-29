@@ -118,8 +118,10 @@ function mm_academy_replacement_submit( int $user_id, int $license_id, int $quan
 	$now = current_time( 'mysql', true );
 	$inserted = $wpdb->query( $wpdb->prepare(
 		"INSERT IGNORE INTO $table (user_id,license_id,purchase_order_id,open_user,submission_key,remote_id,quantity,free_units,currency,amount_minor,reason,created_at,updated_at)
-		VALUES (%d,%d,%d,%d,%s,%s,%d,%d,%s,%d,%s,%s,%s)",
-		$user_id, $license_id, $purchase, $user_id, $key, $license['remote_id'], $quantity, $free, $currency, $amount, $reason, $now, $now
+		SELECT user_id,id,%d,user_id,%s,remote_id,%d,%d,%s,%d,%s,%s,%s
+		FROM {$wpdb->prefix}mm_licenses WHERE id=%d AND user_id=%d AND remote_id=%s AND state='active' AND lock_until<%d",
+		$purchase, $key, $quantity, $free, $currency, $amount, $reason, $now, $now,
+		$license_id, $user_id, $license['remote_id'], time()
 	) );
 	if ( 1 !== $inserted ) {
 		$existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE user_id=%d AND submission_key=%s", $user_id, $key ) );

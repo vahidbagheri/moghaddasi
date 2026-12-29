@@ -397,6 +397,8 @@ add_action( 'woocommerce_checkout_create_order_line_item', static function ( $it
 	// Blocks builds line items before setting the draft order currency. Validate
 	// the live cart here; final persisted order currency is checked before payment.
 	if ( $quote['currency'] !== get_woocommerce_currency() ) { throw new Exception( 'واحد پرداخت سفارش با سبد خرید هماهنگ نیست؛ سبد را تازه کنید.' ); }
+	// Payment and fulfillment can both arrive after a product was edited or deleted.
+	$quote['device_policy'] = mm_academy_device_policy( (int) $quote['course_id'] );
 	$item->add_meta_data( '_mm_purchase', $quote, true );
 	$item->add_meta_data( ( $quote['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌های انتخابی', implode( '، ', array_column( $quote['sections'], 'title' ) ), true );
 	$item->add_meta_data( 'نوع ثبت‌نام', ( $quote['delivery_mode'] ?? '' ) === 'bundle' ? ( 'full' === $quote['mode'] ? 'مجموعه کامل / تکمیل مجموعه' : 'دوره‌های انتخابی' ) : ( 'full' === $quote['mode'] ? 'دوره کامل / تکمیل دوره' : 'سرفصل‌های انتخابی' ), true );

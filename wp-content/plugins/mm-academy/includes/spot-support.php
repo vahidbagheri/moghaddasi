@@ -128,7 +128,7 @@ function mm_academy_spot_dashboard(): void {
     $cards = array(
         array('درخواست جدید لایسنس', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_license_support WHERE state='new'", 'support', array('state'=>'new')),
         array('در حال بررسی', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_license_support WHERE state='reviewing'", 'support', array('state'=>'reviewing')),
-        array('لایسنس نیازمند اقدام', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_licenses WHERE state IN ('needs_review','error','sync_rejected','needs_configuration','revocation_required')", 'access', array('state'=>'attention')),
+        array('لایسنس نیازمند اقدام', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_licenses l WHERE " . mm_academy_license_attention_sql(), 'access', array('state'=>'attention')),
         array('تعویض در جریان', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_device_replacements WHERE state NOT IN ('completed','rejected')", 'replacements', array('state'=>'open')),
         array('ظرفیت / پرداخت نیازمند پیگیری', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_activation_requests WHERE state IN ('pending','reserved','creating','refund_review')", 'activations', array('state'=>'open')),
         array('لایسنس فعال', "SELECT COUNT(*) FROM {$wpdb->prefix}mm_licenses WHERE state='active'", 'access', array('state'=>'active')),

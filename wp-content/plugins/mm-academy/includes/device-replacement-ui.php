@@ -88,7 +88,7 @@ function mm_academy_replacement_account(): void {
 				<p>ظرفیت مجاز <?php echo esc_html( number_format_i18n( $quota['p0'] ) ); ?> دستگاه</p>
 				<?php $titles = mm_academy_replacement_course_titles( $license ); ?>
 				<?php if ( $titles ) : ?><details><summary>محتوای خریداری‌شده</summary><ul><?php foreach ( $titles as $title ) : ?><li><?php echo esc_html( $title ); ?></li><?php endforeach; ?></ul></details><?php endif; ?>
-				<?php if ( ! in_array( $license['state'], array( 'revoked', 'revocation_required' ), true ) && $license['license_key'] ) : ?>
+				<?php if ( mm_academy_customer_key_visible( $license ) ) : ?>
 					<details><summary>کلید لایسنس</summary><code class="mm-replacement-key" dir="ltr"><?php echo esc_html( $license['license_key'] ); ?></code></details>
 				<?php endif; ?>
 				<?php if ( $policy['enabled'] && $identity_ready && ! $open && $usage['next'] <= time() && $license['state'] === 'active' ) :

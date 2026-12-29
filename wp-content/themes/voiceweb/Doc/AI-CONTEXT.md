@@ -1,5 +1,7 @@
 # AI handoff: Moghaddasi Academy on VoiceWeb
 
+> Release 1.10.0 preserves paid rights across catalog removal. A revoked key stays revoked until explicit support action. Require actual panel cancellation before recording revocation. Never create automatically on an ambiguous result or a recovered missing row. See [SUPPORT-DESK.fa.md](SUPPORT-DESK.fa.md) for the additive history column, UI and rollback.
+
 > Release 1.9.0 uses the main `mm-academy` admin page for student support. See [SUPPORT-DESK.fa.md](SUPPORT-DESK.fa.md) for role boundaries, scoped licenses, archives and rollback. See [TESTING.fa.md](TESTING.fa.md) for isolated WP and browser tests. The earlier order, license and support-session rules still apply.
 
 > Release 1.8.1: [SUPPORT-SWITCH-v1.8.1.fa.md](SUPPORT-SWITCH-v1.8.1.fa.md). Administrator-only, read-only customer impersonation via real temporary WP token, encrypted original-session return proof, audit table and isolated Woo session. Never allow purchases/profile changes/REST during support; keep guards when Woo disabled, end all sessions before rollback. HTTPS and OpenSSL required; live staging pending.

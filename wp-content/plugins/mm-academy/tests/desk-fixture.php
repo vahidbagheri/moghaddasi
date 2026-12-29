@@ -23,16 +23,27 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=mm-academy';
 $_COOKIE = $_GET = $_POST = $_REQUEST = array();
 
-// Deny persistent writes even during bootstrap and shutdown. Temporary inserts are
-// enabled only while seeding tables whose CREATE TEMPORARY TABLE succeeded.
+// Deny persistent writes even during bootstrap and shutdown. Allow only specific
+// mutations on session tables after their CREATE TEMPORARY TABLE succeeded.
 $desk_prefix = 'desk_' . bin2hex( random_bytes( 6 ) ) . '_';
 $desk_seed = array();
+$desk_temp = array();
 $GLOBALS['wp_filter']['query'][PHP_INT_MAX][] = array(
-	'function' => static function ( $sql ) use ( $desk_prefix, &$desk_seed, $desk_integration ) {
+	'function' => static function ( $sql ) use ( $desk_prefix, &$desk_seed, &$desk_temp, $desk_integration ) {
 		if ( preg_match( '/^\s*(SELECT|SHOW|DESCRIBE)\b/i', $sql ) ) { return $sql; }
-		if ( $desk_integration && preg_match( '/^UPDATE `' . $desk_prefix . 'mm_license_support` SET /', $sql ) ) { return $sql; }
 		if ( preg_match( '/^CREATE TEMPORARY TABLE `' . $desk_prefix . '[a-z0-9_]+` /', $sql ) ) { return $sql; }
 		if ( preg_match( '/^INSERT INTO `([a-z0-9_]+)` /', $sql, $match ) && isset( $desk_seed[ $match[1] ] ) ) { return $sql; }
+		if ( isset( $desk_seed[ $desk_prefix . 'mm_licenses' ] ) && "ALTER TABLE `{$desk_prefix}mm_licenses` ADD COLUMN revoked_history longtext NULL" === $sql ) { return $sql; }
+		if ( $desk_integration && preg_match( '/^\s*(UPDATE|INSERT(?: IGNORE)? INTO|DELETE FROM)\s+`?' . $desk_prefix . '([a-z0-9_]+)`?\s/i', $sql, $match )
+			&& isset( $desk_temp[ $desk_prefix . $match[2] ] ) ) {
+			$allowed = array(
+				'UPDATE' => array( 'mm_license_support', 'mm_licenses', 'mm_entitlements', 'posts', 'postmeta' ),
+				'INSERT INTO' => array( 'mm_academy_events', 'woocommerce_order_items', 'woocommerce_order_itemmeta', 'postmeta' ),
+				'INSERT IGNORE INTO' => array( 'mm_licenses', 'mm_entitlements', 'mm_device_replacements' ),
+				'DELETE FROM' => array( 'posts', 'postmeta' ),
+			);
+			if ( in_array( $match[2], $allowed[ strtoupper( $match[1] ) ], true ) ) { return $sql; }
+		}
 		return '';
 	},
 	'accepted_args' => 1,
@@ -74,6 +85,12 @@ foreach ( $desk_tables as $table ) {
 		throw new RuntimeException( 'Cannot create temporary table for ' . $table );
 	}
 	$desk_seed[ $temp ] = true;
+}
+$desk_temp = $desk_seed;
+// Exercise the additive migration on an isolated copy even on older local installs.
+if ( ! $wpdb->get_var( "SHOW COLUMNS FROM `{$desk_prefix}mm_licenses` LIKE 'revoked_history'" )
+	&& false === $wpdb->query( "ALTER TABLE `{$desk_prefix}mm_licenses` ADD COLUMN revoked_history longtext NULL" ) ) {
+	throw new RuntimeException( 'Cannot prepare temporary revocation history.' );
 }
 $wpdb->prefix = $desk_prefix;
 foreach ( $desk_core as $table ) { $wpdb->$table = $desk_prefix . $table; }
@@ -130,17 +147,22 @@ $grants = array(
 foreach ( $grants as [ $lid, $student, $course, $scope, $part, $state ] ) {
 	$order = 89700 + $lid;
 	$active = 'active' === $state;
+	$awaiting_reissue = ! $desk_integration && 507 === $lid;
 	$put( 'mm_licenses', array(
 		'id' => $lid, 'user_id' => $student, 'course_id' => $course, 'license_scope' => $scope,
-		'remote_id' => $active ? sprintf( '%024d', $lid ) : '', 'license_key' => $active ? 'FIXTURE_PRIVATE_VALUE' : '',
+		'remote_id' => $active ? sprintf( '%024d', $lid ) : '', 'license_key' => $active ? 'FIXTURE_PRIVATE_VALUE_' . sprintf( '%024d', $lid ) : '',
+		'spot_course_id' => $active ? ( $scope ?: str_repeat( 'c', 24 ) ) : '',
 		'state' => $state, 'updated_at' => $when,
+		'revoked_history' => $awaiting_reissue ? wp_json_encode( array( array(
+			'remote_id' => sprintf( '%024d', $lid ), 'key_hash' => hash( 'sha256', 'fixture-507' ), 'at' => $when, 'actor' => 900999,
+		) ) ) : null,
 		'last_error' => in_array( $state, array( 'needs_review', 'error' ), true ) ? 'پاسخ سرویس دریافت نشد.' : '',
 	) );
 	$put( 'mm_entitlements', array(
 		'id' => $lid + 100, 'user_id' => $student, 'course_id' => $course, 'order_id' => $order,
 		'order_item_id' => $lid + 1000, 'section_id' => 'part_' . $lid, 'section_title' => $part,
-		'license_scope' => $scope, 'spot_course_id' => $scope ?: str_repeat( 'c', 24 ), 'spot_indices' => '0-',
-		'state' => 'revoked' === $state ? 'refunded' : 'active', 'created_at' => $when,
+		'license_scope' => $scope, 'spot_course_id' => $scope ?: str_repeat( 'c', 24 ), 'spot_indices' => '0-2',
+		'state' => 'revoked' === $state && ! $awaiting_reissue ? 'refunded' : 'active', 'created_at' => $when,
 	) );
 	$put( 'wc_orders', array(
 		'id' => $order, 'type' => 'shop_order', 'status' => 'revoked' === $state ? 'wc-refunded' : 'wc-completed',
@@ -175,7 +197,7 @@ if ( $desk_integration ) {
 	$put( 'mm_entitlements', array(
 		'id' => 608, 'user_id' => 900121, 'course_id' => 90102, 'order_id' => 90204,
 		'order_item_id' => 1510, 'section_id' => 'no_licence', 'section_title' => 'Missing license check',
-		'spot_course_id' => str_repeat( 'd', 24 ), 'spot_indices' => '0-',
+		'spot_course_id' => str_repeat( 'd', 24 ), 'spot_indices' => '0-2',
 		'state' => 'active', 'created_at' => $when,
 	) );
 	$put( 'wc_orders', array(

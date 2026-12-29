@@ -1,5 +1,9 @@
 # مدل داده و قراردادهای پایگاه داده
 
+**نسخهٔ ۱.۱۰.۰** در جدول `{prefix}mm_licenses`، ستون اختیاری `revoked_history` از نوع `longtext`، فهرست JSON ابطال‌های هر پرونده را نگه می‌دارد. هر مدخل دارای `remote_id`، اثر انگشت SHA-256 کلید با حروف کوچک، زمان UTC و شناسهٔ پشتیبان است. حالت `revoked` تا اقدام صریح پشتیبان باقی می‌ماند. ابطال و خالی کردن کلید جاری با یک به‌روزرسانی قفل‌شده انجام می‌شوند. گزینهٔ `mm_academy_license_history_schema=1` تکمیل ارتقای افزایشی را نشان می‌دهد. نسخهٔ ساختار دسترسی همچنان ۴ است.
+
+در ردیف سفارش‌های جدید، `_mm_purchase.device_policy` سیاست دستگاه در زمان ثبت سفارش است. اولین پرداخت آن را در `policy_snapshot` ذخیره می‌کند. ظرفیت خریداری‌شده جداگانه طبق پرداخت‌های معتبر محاسبه می‌شود. هنگام حذف محصول فقط ردیف‌هایی که سهمیهٔ ثبت‌شده ندارند از آخرین سیاست موجود محصول پر می‌شوند. عنوان از ردیف سفارش و سپس از محصول یا عنوان بخش بازیابی می‌شود.
+
 **۱.۸.۱:** جدول افزایشی `{prefix}mm_support_switches` برای گزارش ورود موقت و گزینه schema `mm_academy_support_switch_schema=1`؛ نشانگر نشست موقت در WP session metadata است، نه جدول لایسنس. قرارداد کامل: [مستند](SUPPORT-SWITCH-v1.8.1.fa.md).
 
 **جدول افزایشی ۱.۸.۰:** `mm_license_support` با prefix واقعی WP، schema option `mm_academy_support_schema=1`، `id/user_id/course_id/license_scope/open_key/state/reason/reply/reviewer_id/created_at/updated_at`. open_key یکتای nullable؛ یک درخواست باز برای هر مالک/دوره/scope. وضعیت‌های new/reviewing/resolved/closed. هیچ جدول پیشین حذف نمی‌شود. قرارداد کامل: [مستند نسخه ۱.۸.۰](SPOTPLAYER-SUPPORT-v1.8.fa.md).

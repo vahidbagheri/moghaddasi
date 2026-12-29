@@ -13,7 +13,7 @@ function mm_academy_desk_detail( array $ctx, array $row, bool $pinned = false ):
 	?>
 	<section class="mm-detail" aria-label="پروندهٔ دانشجو" tabindex="-1" data-mm-detail="<?php echo $id; ?>">
 		<?php if ( mm_academy_spot_arg( 'saved' ) === '1' ) : ?>
-			<p class="mm-flash" role="status"><?php echo 'licenses' === $section ? 'عملیات ثبت شد. وضعیت نهایی را پس از همگام‌سازی بررسی کنید.' : 'وضعیت درخواست ذخیره شد.'; ?></p>
+			<p class="mm-flash" role="status"><?php echo 'licenses' === $section ? esc_html( mm_academy_license_success( mm_academy_spot_arg( 'result' ) ) ) : 'وضعیت درخواست ذخیره شد.'; ?></p>
 		<?php endif; ?>
 		<?php if ( $pinned ) : ?><p>این پرونده خارج از نتایج فعلی است. برای بازگشت به فهرست، پرونده را ببندید.</p><?php endif; ?>
 		<div class="mm-profile">
@@ -82,7 +82,8 @@ function mm_academy_desk_records( int $student, string $section, int &$page, int
 				$student, $student, $student
 			);
 			$fields = 'l.id,l.user_id,x.course_id,x.license_scope,l.remote_id,l.state,l.last_error,l.policy_snapshot,l.updated_at';
-			$order = "l.id IS NULL DESC, l.state IN ('error','needs_review','needs_configuration','sync_rejected','revocation_required') DESC, l.updated_at DESC, l.id DESC, x.course_id DESC, x.license_scope";
+			if ( mm_academy_license_history_ready() ) { $fields .= ',l.revoked_history'; }
+			$order = 'l.id IS NULL DESC, ' . mm_academy_license_attention_sql() . ' DESC, l.updated_at DESC, l.id DESC, x.course_id DESC, x.license_scope';
 			break;
 		case 'tickets':
 			$source = $wpdb->prepare( "FROM {$prefix}mm_license_support WHERE user_id=%d", $student );
@@ -174,17 +175,30 @@ function mm_academy_desk_records( int $student, string $section, int &$page, int
 				mm_academy_access_admin_card( $item, true );
 			} else {
 				$rights = $wpdb->get_results( $wpdb->prepare(
-					"SELECT section_title,state,order_id FROM {$prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND license_scope=%s ORDER BY id DESC",
+					"SELECT id,section_title,state,order_id FROM {$prefix}mm_entitlements WHERE user_id=%d AND course_id=%d AND license_scope=%s ORDER BY id DESC",
 					$student, $course, $scope
 				), ARRAY_A );
 				echo '<div class="mm-desk-record"><p>برای این دوره لایسنسی ثبت نشده است. وضعیت پرداخت و دسترسی را در سفارش بررسی کنید.</p>';
+				$active_id = 0;
 				foreach ( $rights as $right ) {
+					if ( 'active' === $right['state'] ) { $active_id = (int) $right['id']; }
 					$label = array( 'active' => 'فعال', 'revoked' => 'لغوشده', 'refunded' => 'بازپرداخت‌شده' )[ $right['state'] ] ?? $right['state'];
 					$order = current_user_can( 'edit_shop_orders' ) ? wc_get_order( $right['order_id'] ) : null;
 					echo '<p class="mm-desk-facts"><span>' . esc_html( $right['section_title'] . ' · ' . $label ) . '</span>';
 					$number = 'سفارش #' . (int) $right['order_id'];
 					echo $order ? '<a href="' . esc_url( $order->get_edit_order_url() ) . '">' . $number . '</a>' : $number;
 					echo '</p>';
+				}
+				if ( $active_id ) {
+					?>
+					<form method="post" class="mm-desk-actions" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php mm_academy_spot_nonce_field( 'mm_recover_' . $active_id ); ?>
+						<input type="hidden" name="action" value="mm_academy_access">
+						<input type="hidden" name="right_id" value="<?php echo $active_id; ?>">
+						<button class="button" name="operation" value="recover-license">بازیابی پروندهٔ لایسنس</button>
+						<span class="description">برای ثبت دستی یا بررسی صدور، بدون ساخت خودکار کلید</span>
+					</form>
+					<?php
 				}
 				echo '</div>';
 			}

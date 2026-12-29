@@ -15,7 +15,8 @@ const assets = '/wp-content/plugins/mm-academy/assets/support-desk';
 const styles = [
   '/wp-includes/css/dashicons.min.css', '/wp-includes/css/buttons-rtl.min.css',
   '/wp-admin/css/common-rtl.min.css', '/wp-admin/css/forms-rtl.min.css', '/wp-admin/css/list-tables-rtl.min.css',
-  '/wp-content/plugins/mm-academy/assets/admin.css', '/wp-content/plugins/mm-academy/assets/spot-admin.css', assets + '.css',
+  '/wp-content/plugins/mm-academy/assets/admin.css', '/wp-content/plugins/mm-academy/assets/spot-admin.css',
+  '/wp-content/plugins/mm-academy/assets/license-admin.css', assets + '.css',
 ];
 const files = new Set([...styles, assets + '.js', '/wp-includes/fonts/dashicons.woff2', '/wp-includes/fonts/dashicons.woff']);
 const fonts = Object.entries({ Regular: 400, Medium: 500, Bold: 700 }).map(([face, weight]) => {
@@ -160,6 +161,24 @@ async function fits(page) {
         const titles = await page.locator('.mm-item summary strong').allTextContents();
         assert(titles.some(title => title.includes('شناخت هیجان‌ها')));
         assert(titles.some(title => title.includes('رابطه با دیگران')));
+        const card = page.locator('.mm-item[open]');
+        const choices = card.locator('.mm-key-actions summary');
+        assert.equal(await choices.count(), 3);
+        assert.equal(await card.locator('.mm-key-actions form:visible').count(), 0);
+        await choices.first().click();
+        assert(await card.locator('button[value="retry-create"]').isVisible());
+        await choices.nth(1).click();
+        assert.equal(await card.locator('.mm-key-actions form:visible').count(), 1);
+        assert(await card.locator('button[value="link"]').isVisible());
+        assert(!await card.locator('form:visible').evaluate(form => form.checkValidity()));
+        assert(await card.locator('input[type="password"]:visible').isVisible());
+        if (process.env.MM_DESK_SHOTS === '1') await card.screenshot({path: path.join(os.tmpdir(), 'mm-key-manual.png')});
+        await choices.last().click();
+        assert(await card.locator('button[value="revoke-license"]').isVisible());
+        assert(await card.locator('input[name="confirmed_revoked"]').isVisible());
+        assert.equal(await card.locator('button[value="issue-new"]').count(), 0);
+        await choices.last().click();
+        if (process.env.MM_DESK_SHOTS === '1') await card.screenshot({path: path.join(os.tmpdir(), 'mm-key-review.png')});
       }
       if (section === 'orders') assert.match(await page.locator('.mm-detail').innerText(), /90201/);
       await fits(page);
@@ -174,7 +193,7 @@ async function fits(page) {
     await page.click('.mm-desk-footer a[href*="paged=2"]');
     assert.equal(await rows.count(), 4);
     await page.goto(desk);
-    for (const [filter, count] of Object.entries({ tickets: 1, attention: 2, devices: 2, capacity: 1, active: 3 })) {
+    for (const [filter, count] of Object.entries({ tickets: 1, attention: 3, devices: 2, capacity: 1, active: 3 })) {
       await page.click(`.mm-queues a[href*="filter=${filter}"]`);
       assert.equal(await rows.count(), count, filter);
       assert.equal(await page.locator(student).count(), 1);
@@ -185,6 +204,16 @@ async function fits(page) {
       }
     }
     await page.click('.mm-desk-search a');
+    await page.fill('input[name="q"]', '507'.padStart(24, '0'));
+    await page.click('.mm-desk-search button');
+    assert.equal(await rows.count(), 1);
+    await page.click('#mm-student-900118 [data-mm-toggle]');
+    await page.waitForSelector(current('licenses'));
+    assert.equal(await page.locator('.mm-key-actions button[value="revoke-license"]').count(), 0);
+    await page.click('.mm-key-actions summary');
+    assert(await page.isVisible('.mm-key-actions button[value="issue-new"]'));
+    assert(await page.isVisible('.mm-key-actions input[name="confirmed_new"]'));
+    if (process.env.MM_DESK_SHOTS === '1') await page.locator('.mm-item[open]').screenshot({path: path.join(os.tmpdir(), 'mm-key-reissue.png')});
     for (const q of ['۰۹۰۰۰۰۰۰۱۲۴', '+98 900 000 0124', 'نازنین کریمی', '#90201', 'شناخت هیجان‌ها', 'missing@example.test']) {
       await page.fill('input[name="q"]', q);
       await page.click('.mm-desk-search button');
@@ -203,6 +232,9 @@ async function fits(page) {
     await page.click(student + ' .mm-titles');
     await page.waitForSelector(current('licenses'));
     await shot(page, 'mm-desk-mobile-licenses');
+    await page.locator('.mm-item[open] .mm-key-actions summary').nth(1).click();
+    assert(await page.locator('.mm-item[open] button[value="link"]').isVisible());
+    if (process.env.MM_DESK_SHOTS === '1') await page.locator('.mm-item[open]').screenshot({path: path.join(os.tmpdir(), 'mm-key-mobile.png')});
     for (const width of [320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await fits(page);
@@ -225,6 +257,8 @@ async function fits(page) {
     await fallback.waitForSelector(current('tickets'));
     await fallback.click('.mm-case-nav a[href*="section=licenses"]');
     await fallback.waitForSelector(current('licenses'));
+    await fallback.locator('.mm-item[open] .mm-key-actions summary').first().click();
+    assert(await fallback.isVisible('.mm-item[open] button[value="retry-create"]'));
     await fallback.click(toggle);
     assert.equal(await fallback.locator('.mm-detail').count(), 0);
     assert.deepEqual(errors, []);

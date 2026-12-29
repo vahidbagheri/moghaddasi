@@ -1,0 +1,132 @@
+/* One set of license controls in the student file and the archive. */
+.mm-license-card {
+	--key-color: #08695f;
+	--key-ink: #172f39;
+	--key-muted: #526977;
+	--key-line: #d7e4e6;
+	--key-tint: #e8f6f3;
+	overflow-wrap: anywhere;
+}
+.mm-license-card .mm-key-info {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 26px;
+	color: var(--key-muted);
+	font-size: 13px;
+}
+.mm-key-info > span, .mm-key-info > a { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap }
+.mm-key-info > a { margin-inline-start: auto; font-weight: 500; color: var(--key-color); text-decoration: none }
+.mm-key-info strong, .mm-key-info code { color: var(--key-ink) }
+.mm-license-card .mm-key-info code { background: #f0f5f6; padding: 3px 8px; border-radius: 5px }
+.mm-license-card .mm-key-note {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	font-size: 13px;
+	line-height: 1.9;
+	background: #f1f7fa;
+	color: #275568;
+	margin: 12px 0 0;
+	padding: 9px 13px;
+	border-radius: 8px;
+}
+.mm-license-card .mm-key-note.is-warning { background: #fff7e8; color: #804607; align-items: center; flex-wrap: nowrap; gap: 9px }
+.mm-key-note .dashicons { flex: none }
+.mm-license-card .mm-key-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 10px;
+	margin: 14px 0 10px;
+}
+.mm-key-actions:empty { display: none }
+/* Native disclosures stay operable without scripting. Place the selected form under the whole row. */
+.mm-license-card .mm-key-actions details, .mm-key-actions details::details-content { display: contents }
+.mm-license-card .mm-key-actions details:not([open]) > form { display: none }
+.mm-license-card .mm-key-actions .mm-key-danger { --key-color: #ac382f; --key-tint: #fff0ec }
+.mm-license-card .mm-key-actions summary {
+	display: flex;
+	box-sizing: border-box;
+	gap: 10px;
+	align-items: center;
+	flex: 1 1 224px;
+	min-width: 0;
+	padding: 12px;
+	list-style: none;
+	border: 1px solid var(--key-line);
+	border-radius: 10px;
+	background: #fff;
+	color: var(--key-color);
+	font-weight: 700;
+	font-size: 14px;
+	line-height: 1.7;
+	cursor: pointer;
+}
+.mm-key-actions summary::-webkit-details-marker { display: none }
+.mm-key-actions summary small { display: block; margin-top: 2px; color: var(--key-muted); font-weight: 400; font-size: 12px }
+.mm-key-actions summary .dashicons { flex: none }
+.mm-license-card .mm-key-actions summary .dashicons:first-child {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	background: var(--key-tint);
+	border-radius: 9px;
+	font-size: 19px;
+}
+.mm-key-actions summary .dashicons:last-child { margin-inline-start: auto; font-size: 15px; line-height: 1.25 }
+.mm-key-actions details[open] summary .dashicons:last-child { transform: rotate(180deg) }
+.mm-license-card .mm-key-actions summary:hover,
+.mm-license-card .mm-key-actions details[open] > summary { border-color: var(--key-color) }
+.mm-license-card .mm-key-actions details[open] summary { background: var(--key-tint) }
+.mm-license-card .mm-key-actions details[open] summary .dashicons:first-child { background: #fff }
+.mm-license-card .mm-key-actions form {
+	box-sizing: border-box;
+	order: 1;
+	flex: 1 0 100%;
+	min-width: 0;
+	max-width: 100%;
+	background: #f7fafb;
+	border: 1px solid var(--key-line);
+	border-inline-start: 3px solid var(--key-color);
+	border-radius: 9px;
+	padding: 14px 16px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+.mm-license-card .mm-key-actions form > p { flex: 1 0 100%; margin: 0; color: var(--key-ink) }
+.mm-license-card .mm-key-actions label { margin: 0; font-size: 13px; line-height: 1.9 }
+.mm-license-card .mm-key-actions .button { margin-inline-start: auto; font-weight: 500 }
+.mm-license-card .mm-key-danger .button { background: #a7342b; color: #fff; border-color: #a7342b }
+.mm-license-card .mm-key-danger .button:hover { background: #83251e; color: #fff; border-color: #83251e }
+.mm-key-fields { display: grid; flex: 1 0 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 15px }
+.mm-license-card .mm-key-fields input {
+	display: block;
+	width: 100%;
+	min-height: 38px;
+	font: 14px/1.6 Consolas, monospace;
+	border: 1px solid #a7bbc2;
+	border-radius: 6px;
+	margin: 4px 0 0;
+	padding: 4px 9px;
+}
+.mm-license-card.mm-desk-record > details { margin: 0; padding: 0 }
+.mm-license-card.mm-desk-record > details:first-of-type { margin-top: 14px }
+.mm-license-card.mm-desk-record > details > summary { padding: 10px 0; color: var(--key-ink) }
+.mm-license-card.mm-desk-record > details > summary:hover, .mm-license-card.mm-desk-record > details[open] > summary { color: var(--key-color) }
+.mm-license-card.mm-desk-record > details:last-child:not([open]) { margin-bottom: -9px }
+.mm-license-card.mm-desk-record > details[open] { padding-bottom: 8px }
+.mm-license-card.mm-desk-record > details li { padding: 6px 0; margin: 0 }
+@media (max-width: 700px) {
+	.mm-license-card .mm-key-info { gap: 6px 15px }
+	.mm-key-info > a { margin-inline-start: 0 }
+	.mm-license-card .mm-key-actions { gap: 8px }
+	.mm-license-card .mm-key-actions summary { flex-basis: 100%; padding: 9px }
+	.mm-license-card .mm-key-actions form { order: 0; padding: 11px }
+	.mm-license-card .mm-key-actions .button { width: 100% }
+	.mm-license-card .mm-key-fields input { font-size: 16px }
+}

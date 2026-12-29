@@ -112,6 +112,8 @@ function mm_academy_spot_guide(): void {
 				<li><strong>needs_review:</strong> پاسخ ایجاد لایسنس نامطمئن بوده؛ قبل از هر تلاش ساخت مجدد، پنل اسپات‌پلیر را بررسی و در صورت ساخت، همان کلید را پیوند دهید.</li>
 				<li><strong>revocation_required:</strong> حق دسترسی در سایت لغو شده ولی لغو کامل در پنل اسپات‌پلیر باید جداگانه بررسی و ثبت شود.</li>
 			</ul>
+			<p><strong>تعویض کلید با حفظ خرید</strong> ابتدا ابطال کامل لایسنس را در پنل اسپات‌پلیر انجام دهید. در پروندهٔ دانشجو «ابطال لایسنس» را باز و نتیجه را ثبت کنید. اگر حق خرید فعال است، «صدور لایسنس جدید» یا «ثبت دستی لایسنس» در دسترس قرار می‌گیرد. درخواست باز تعویض دستگاه را پیش از ابطال تعیین تکلیف کنید.</p>
+			<p>گزینهٔ «لغو این دسترسی» حق استفاده از بخش خریداری‌شده را لغو می‌کند. حذف محصول از فروشگاه به‌خودی‌خود لایسنس یا حق خرید را لغو نمی‌کند.</p>
 			<p>در خطای موقت ویرایش همان لایسنس، افزونه با فاصلهٔ افزایشی تلاش می‌کند. صدور نامطمئن نیاز به تطبیق در پنل دارد. وضعیت پرداخت سفارش مستقل از این روند است.</p>
 			<p>بازپرداخت یک دستگاه اضافه باعث درخواست کاهش سهمیه می‌شود. چون دستگاه قبلاً فعال‌شده ممکن است تا همگام‌سازی یا پایان بازهٔ آفلاین فعال بماند، لغو را از پنل مدرس کنترل کنید. بازپرداخت جزئی و برگشت وجه تعویض پس از لغو دستگاه نیازمند بررسی دستی است.</p>
 		</section>
@@ -163,7 +165,8 @@ function mm_academy_order_admin_box( $object ): void {
 		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=mm-academy-replacements&request_id=' . $replacement ) ) . '">درخواست تعویض دستگاه #' . $replacement . '</a></p>';
 	} elseif ( is_array( $upgrade ) && ! empty( $upgrade['course_id'] ) ) {
 		$p = mm_academy_platforms();
-		echo '<p><strong>نوع سفارش:</strong> خرید فعال‌سازی اضافه</p><p><strong>دوره:</strong> ' . esc_html( get_the_title( (int) $upgrade['course_id'] ) ) . '</p>';
+		$title = mm_academy_scoped_title( (int) $order->get_customer_id(), (int) $upgrade['course_id'], (string) ( $upgrade['license_scope'] ?? '' ) );
+		echo '<p><strong>نوع سفارش:</strong> خرید فعال‌سازی اضافه</p><p><strong>دوره:</strong> ' . esc_html( $title ) . '</p>';
 		echo '<p><strong>سیستم‌عامل:</strong> ' . esc_html( $p[$upgrade['platform']] ?? $upgrade['platform'] ) . '</p>';
 		echo '<p><strong>مبلغ سفارش:</strong> ' . wp_kses_post( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ) . '</p>';
 	} else {
@@ -172,7 +175,7 @@ function mm_academy_order_admin_box( $object ): void {
 			$p = $item->get_meta( '_mm_purchase', true );
 			if ( ! is_array( $p ) || empty( $p['course_id'] ) ) { continue; }
 			$course_found = true;
-			echo '<p><strong>دوره</strong> ' . esc_html( get_the_title( (int) $p['course_id'] ) ) . '</p><p><strong>' . ( ( $p['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌ها' ) . '</strong></p><ul>';
+			echo '<p><strong>دوره</strong> ' . esc_html( $p['course_title'] ?? $item->get_name() ) . '</p><p><strong>' . ( ( $p['delivery_mode'] ?? '' ) === 'bundle' ? 'دوره‌های مجموعه' : 'سرفصل‌ها' ) . '</strong></p><ul>';
 			foreach ( (array) ( $p['sections'] ?? array() ) as $section ) { echo '<li>' . esc_html( $section['title'] ?? '' ) . '</li>'; }
 			echo '</ul>';
 			mm_academy_order_license_status( $order, $p );
@@ -231,7 +234,7 @@ function mm_academy_admin_order_kind( $order ): void {
     foreach ( $order->get_items() as $item ) {
         $purchase = $item->get_meta( '_mm_purchase', true );
         if ( is_array( $purchase ) && ! empty( $purchase['course_id'] ) ) {
-            $found[] = get_the_title( (int) $purchase['course_id'] );
+            $found[] = $purchase['course_title'] ?? $item->get_name();
         }
     }
     if ( ! $found ) { echo '—'; return; }

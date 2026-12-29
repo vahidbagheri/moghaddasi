@@ -33,6 +33,9 @@ add_action( 'admin_head', static function () {
 } );
 
 add_action( 'admin_enqueue_scripts', static function ( $hook ) {
+	if ( $hook === 'toplevel_page_mm-academy' || str_ends_with( $hook, '_page_mm-academy-access' ) ) {
+		wp_enqueue_style( 'mm-license-admin', MM_ACADEMY_URL . 'assets/license-admin.css', array( 'dashicons' ), MM_ACADEMY_VERSION );
+	}
 	if ( $hook !== 'toplevel_page_mm-academy' ) { return; }
 	wp_enqueue_style( 'mm-support-desk', MM_ACADEMY_URL . 'assets/support-desk.css', array( 'dashicons' ), MM_ACADEMY_VERSION );
 	wp_enqueue_script( 'mm-support-desk', MM_ACADEMY_URL . 'assets/support-desk.js', array(), MM_ACADEMY_VERSION, true );
@@ -93,7 +96,7 @@ function mm_academy_desk_url( array $args = array() ): string {
 	return add_query_arg( array( 'page' => 'mm-academy' ) + array_map( 'rawurlencode', $args ), admin_url( 'admin.php' ) );
 }
 
-function mm_academy_desk_return( string $section ): void {
+function mm_academy_desk_return( string $section, int $record = 0, string $result = '' ): void {
 	$ref = wp_get_referer();
 	if ( ! $ref ) { return; }
 	parse_str( (string) wp_parse_url( $ref, PHP_URL_QUERY ), $query );
@@ -103,8 +106,9 @@ function mm_academy_desk_return( string $section ): void {
 	$context['saved'] = 1;
 	$fields = array( 'licenses' => 'license_id', 'tickets' => 'ticket_id', 'devices' => 'request_id' );
 	if ( isset( $fields[ $section ] ) ) {
-		$context['record'] = absint( mm_academy_replacement_input( $fields[ $section ] ) );
+		$context['record'] = $record ?: absint( mm_academy_replacement_input( $fields[ $section ] ) );
 	}
+	if ( $result ) { $context['result'] = $result; }
 	wp_safe_redirect( mm_academy_desk_url( $context ) . '#mm-student-' . $context['student'] );
 	exit;
 }
@@ -294,7 +298,7 @@ function mm_academy_desk_row( array $row, array $ctx, array $list, bool $pinned 
 					<?php
 					if ( $row['active'] ) { echo mm_academy_desk_badge( number_format_i18n( $row['active'] ) . ' فعال', 'green' ); }
 					if ( $row['attention'] ) { echo mm_academy_desk_badge( number_format_i18n( $row['attention'] ) . ' نیازمند اقدام', 'amber' ); }
-					foreach ( array( 'pending' => 'در حال پردازش', 'revoked' => 'لغوشده', 'inactive' => 'غیرفعال' ) as $key => $label ) {
+					foreach ( array( 'pending' => 'در حال پردازش', 'revoked' => 'باطل‌شده', 'inactive' => 'غیرفعال' ) as $key => $label ) {
 						if ( $row[ $key ] ) { echo mm_academy_desk_badge( number_format_i18n( $row[ $key ] ) . ' ' . $label ); }
 					}
 					if ( $row['missing'] ) { echo mm_academy_desk_badge( number_format_i18n( $row['missing'] ) . ' بدون لایسنس', 'amber' ); }

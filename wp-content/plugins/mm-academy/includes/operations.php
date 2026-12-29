@@ -116,7 +116,12 @@ function mm_academy_event_history( string $scope, int $id ): void {
 	global $wpdb;
 	$column = 'request' === $scope ? 'request_id' : 'license_id';
 	$events = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}mm_academy_events WHERE $column=%d ORDER BY id DESC LIMIT 50", $id ), ARRAY_A );
-	echo '<details><summary>تاریخچهٔ عملیات</summary><ul>';
+	echo '<details><summary>تاریخچهٔ عملیات</summary>';
+	if ( ! $events ) {
+		echo '<p class="description">هنوز عملیاتی ثبت نشده است.</p></details>';
+		return;
+	}
+	echo '<ul>';
 	foreach ( (array) $events as $event ) {
 		$actor = $event['actor_id'] ? get_userdata( $event['actor_id'] ) : null;
 		echo '<li>' . esc_html( get_date_from_gmt( $event['created_at'] ) . ' — ' . mm_academy_event_title( $event['event_code'] ) );
@@ -137,7 +142,9 @@ function mm_academy_event_title( string $code ): string {
 		'temporary' => 'اختلال موقت ارتباط', 'credit' => 'پاسخ مربوط به اعتبار حساب',
 		'rejected' => 'رد درخواست در سرویس', 'configuration' => 'نیاز به اصلاح تنظیمات',
 		'retry' => 'درخواست تلاش مجدد', 'retry-create' => 'تأیید عدم صدور و درخواست ساخت',
-		'link' => 'پیوند کلید موجود', 'revoke-right' => 'لغو حق دسترسی', 'revoke-bundle' => 'لغو حق دسترسی مجموعه',
+		'link' => 'ثبت دستی لایسنس', 'revoke-right' => 'لغو حق دسترسی', 'revoke-bundle' => 'لغو حق دسترسی مجموعه',
+		'revoke-license' => 'تأیید ابطال لایسنس با حفظ خرید', 'issue-new' => 'درخواست صدور لایسنس جایگزین',
+		'recover-license' => 'بازیابی پرونده از حق خرید فعال',
 		'revoke_access' => 'ثبت لغو همهٔ حقوق دسترسی',
 		'confirm-revoked' => 'تأیید لغو در پنل', 'replacement_new' => 'ثبت درخواست تعویض',
 		'replacement_review' => 'شروع بررسی', 'replacement_approve' => 'تأیید درخواست',
@@ -154,7 +161,7 @@ function mm_academy_event_state( string $state ): string {
 	$labels = array(
 		'pending' => 'در صف', 'creating' => 'در حال صدور', 'syncing' => 'در حال همگام‌سازی', 'active' => 'فعال',
 		'needs_review' => 'نیازمند بررسی', 'error' => 'خطای همگام‌سازی', 'sync_rejected' => 'رد همگام‌سازی در سرویس', 'needs_configuration' => 'در انتظار تنظیمات',
-		'resolved'=>'حل‌شده', 'closed'=>'بسته‌شده', 'revocation_required' => 'در انتظار لغو در پنل', 'revoked' => 'لغوشده', 'inactive' => 'غیرفعال',
+		'resolved'=>'حل‌شده', 'closed'=>'بسته‌شده', 'revocation_required' => 'در انتظار ابطال در پنل', 'revoked' => 'باطل‌شده', 'inactive' => 'غیرفعال',
 	);
 	return $labels[ $state ] ?? ( $state === '' ? '—' : mm_academy_replacement_state( $state ) );
 }
