@@ -155,6 +155,33 @@
       });
     }
   };
+  // Keep the focused field and submit button together when the keyboard or
+  // password meter changes the space available in the panel or account page.
+  Form.prototype.revealRegistration = function () {
+    var self = this;
+    window.requestAnimationFrame(function () {
+      var field = document.activeElement;
+      var form = self.form('register');
+      if (self.stage !== 'register' || !form.contains(field) || !field.matches('input') || field.hasAttribute('aria-invalid')) return;
+      var view = window.visualViewport;
+      var top = view ? view.offsetTop : 0;
+      var bottom = top + (view ? view.height : window.innerHeight);
+      var button = form.querySelector('button[type="submit"]');
+      var modal = self.root.dataset.vwaMode === 'modal';
+      if (modal) {
+        var panel = self.panel.getBoundingClientRect();
+        top = Math.max(top, panel.top);
+        bottom = Math.min(bottom, panel.bottom);
+      }
+      var margin = parseFloat(getComputedStyle(button).scrollMarginBottom) || 12;
+      var overflow = button.getBoundingClientRect().bottom + margin - bottom;
+      var distance = Math.min(overflow, field.getBoundingClientRect().top - top - 28);
+      if (distance > 0) {
+        if (modal) self.panel.scrollTop += distance;
+        else window.scrollBy({ top: distance, behavior: 'instant' });
+      }
+    });
+  };
   Form.prototype.pending = function (value) {
     this.busy = value;
     this.panel.setAttribute('aria-busy', String(value));
@@ -392,9 +419,11 @@
       codeInput.value = pasted;
       checkCode();
     });
+    this.form('register').addEventListener('focusin', function () { self.revealRegistration(); });
     this.form('register').elements.password.addEventListener('input', function (event) {
       var value = event.target.value;
       var meter = self.root.querySelector('[data-vwa-strength]');
+      if (meter.hidden && value) self.revealRegistration();
       meter.hidden = !value;
       var score = value.length >= 8 ? 1 : 0;
       if (value.length >= 12) score++;
@@ -437,11 +466,14 @@
       if (!modal.visible()) modal.open(opener);
     });
   }
-  function viewport() {
+  function viewport(event) {
     var view = window.visualViewport;
     document.documentElement.style.setProperty('--vwa-viewport-height', (view ? view.height : window.innerHeight) + 'px');
     document.documentElement.style.setProperty('--vwa-viewport-top', (view ? view.offsetTop : 0) + 'px');
     document.body.classList.toggle('vwa-keyboard-open', !!view && window.innerHeight - view.height > 150);
+    if (event && event.type === 'resize') {
+      instances.forEach(function (form) { if (form.stage === 'register') form.revealRegistration(); });
+    }
   }
   viewport();
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', viewport); window.visualViewport.addEventListener('scroll', viewport); }

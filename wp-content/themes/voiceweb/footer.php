@@ -42,7 +42,13 @@ $reading = is_singular( 'post' );
         </div>
       </section>
     </div>
-    <div class="cn-footer__bottom"><p>© <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html($site_name); ?>. <?php echo esc_html(cn_get_site_setting('cn_footer_copyright','تمام حقوق محفوظ است.')); ?></p><?php if($privacy): ?><a href="<?php echo esc_url($privacy); ?>">حریم خصوصی</a><?php endif; ?><span>طراحی برای جزئیات زندگی</span></div>
+    <div class="cn-footer__bottom">
+      <p>© <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html($site_name); ?>. <?php echo esc_html(cn_get_site_setting('cn_footer_copyright','تمام حقوق محفوظ است.')); ?></p>
+      <?php if($privacy): ?><a href="<?php echo esc_url($privacy); ?>">حریم خصوصی</a><?php endif; ?>
+      <?php if ( false === get_template_part( 'template-parts/brand/designer' ) ) : ?>
+        <span>طراحی برای جزئیات زندگی</span>
+      <?php endif; ?>
+    </div>
   </div>
   <button class="cn-footer__back-to-top" type="button" data-cn-back-to-top aria-label="بازگشت به بالا"><?php echo voiceweb_front_icon('right'); ?></button>
   <?php if($reading): ?><span id="cn-reading-progress" class="cn-footer__reading-progress" data-cn-reading-progress aria-label="پیشرفت مطالعه" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><?php endif; ?>

@@ -122,7 +122,21 @@ body.vwa-auth-open { overflow: hidden !important; position: fixed; top: var(--vw
 .vwa-mobile-nav { display: none; }
 @keyframes vwa-enter { from { opacity: .65; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1199.98px) {
-  body.vwa-has-mobile-nav { padding-bottom: calc(94px + env(safe-area-inset-bottom, 0px)); }
+  body.vwa-has-mobile-nav {
+    --vwa-nav-space: calc(94px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--vwa-nav-space);
+  }
+  body:not(.vwa-keyboard-open) .vwa-inline :is(.vwa-input, .vwa-primary) {
+    scroll-margin-bottom: var(--vwa-nav-space, 12px);
+  }
+  /* The back arrow still returns to the method picker after verification. */
+  .vwa-root[data-vwa-stage="register"] :is(.vwa-brand-icon, .vwa-brand-name, .vwa-methods) { display: none; }
+  .vwa-root[data-vwa-stage="register"] .vwa-description { margin-bottom: 12px; }
+  .vwa-root[data-vwa-stage="register"] .vwa-form { gap: 6px; }
+  .vwa-root[data-vwa-stage="register"] .vwa-help { margin-bottom: 2px; }
+  .vwa-root[data-vwa-stage="register"] .vwa-primary { margin-top: 4px; }
+  .vwa-root[data-vwa-stage="register"] .vwa-phone-chip { margin: 0 auto 2px; }
+  .vwa-keyboard-open .vwa-root[data-vwa-stage="register"] .vwa-description { display: none; }
   .vwa-mobile-nav { position: fixed; z-index: 99999; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(calc(100% - 28px), 480px); height: 72px; padding: 7px; border: 1px solid rgb(219 231 240 / 95%); border-radius: 23px; background: rgb(255 255 255 / 96%); box-shadow: 0 8px 32px rgb(22 54 83 / 14%); backdrop-filter: blur(18px); }
   .vwa-mobile-nav__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 54px; border-radius: 16px; color: #5e7285; text-decoration: none !important; font-family: inherit; font-size: 10px; font-weight: 600; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
   .vwa-mobile-nav__item svg { width: 23px; height: 23px; display: block; }

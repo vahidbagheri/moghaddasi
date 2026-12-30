@@ -32,7 +32,8 @@ const html = execFileSync(process.env.VOICEWEB_PHP || 'php', [
     await page.route('**/*', async route => {
       const request = route.request();
       const url = new URL(request.url());
-      if (url.pathname === '/fixture') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+      if (url.pathname === '/fixture') return route.fulfill({ contentType: 'text/html; charset=utf-8',
+        body: html.replace('<body>', '<body class="vwa-has-mobile-nav"><nav class="vwa-mobile-nav"></nav>') });
       if (url.pathname === '/api/session') return route.fulfill({ json: { csrf: 'test', sms_available: true } });
       if (url.pathname === '/api/request-code') {
         sent++;
@@ -146,6 +147,30 @@ const html = execFileSync(process.env.VOICEWEB_PHP || 'php', [
     assert.equal(verified.length, 1);
     assert.equal(await modal.locator('[data-vwa-success]').isVisible(), false);
     checks.push('new mobile goes to account setup only');
+    async function checkRegistration(root, height) {
+      const form = root.locator('[data-vwa-form=register]');
+      await form.locator('[name=username]').fill('mobile_test');
+      await form.locator('[name=password]').fill('Example!1234');
+      await page.waitForFunction(() => document.activeElement.name === 'password');
+      const button = form.locator('button[type=submit]');
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const box = await button.boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= height, JSON.stringify(box));
+      assert.ok(await button.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2));
+      }));
+    }
+    await page.setViewportSize({ width: 320, height: 400 });
+    await checkRegistration(modal, 400);
+    checks.push('short modal keeps submit reachable as the password meter appears');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await start('new', true);
+    const inline = page.locator('.vwa-inline');
+    await inline.locator('[name=code]').fill('123456');
+    await inline.locator('[data-vwa-form=register]').waitFor();
+    await checkRegistration(inline, (await page.locator('.vwa-mobile-nav').boundingBox()).y);
+    checks.push('inline registration clears the fixed store navigation');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: checks.length, checks, javascriptErrors: 0, realDeliveries: 0 }));
   } finally { await browser.close(); }
