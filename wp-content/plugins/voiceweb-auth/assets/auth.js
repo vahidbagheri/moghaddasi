@@ -405,10 +405,11 @@
     codeInput.addEventListener('paste', function (event) {
       if (!event.clipboardData || !self.canVerify()) return;
       // Normalize before maxlength truncates a formatted code, even when replacing a partial one.
-      var pasted = digits(event.clipboardData.getData('text')).trim();
-      var sms = pasted.match(/(?:^|\n)@([^\s]+) #(\d{6})$/);
+      var pasted = digits(event.clipboardData.getData('text')).replace(/[\u200e\u200f]/g, '').trim();
+      // Allow the carrier's mandatory opt-out footer on an explicitly pasted SMS.
+      var sms = pasted.match(/(?:^|\n)@(\S+) #(\d{6})(?:\s+لغو[ \t]*11)?$/);
       if (self.channel === 'sms' && sms && sms[1] === window.location.hostname) pasted = sms[2];
-      pasted = pasted.replace(/[\s\u200e\u200f-]/g, '');
+      pasted = pasted.replace(/[\s-]/g, '');
       if (/^\d{1,5}$/.test(pasted)) return;
       event.preventDefault();
       if (!/^\d{6}$/.test(pasted)) {

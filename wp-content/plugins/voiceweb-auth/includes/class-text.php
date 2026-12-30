@@ -33,7 +33,7 @@ final class Text {
 		'password_mode' => array( 'Log in with a password', 'ورود با رمز ثابت' ),
 		'otp_mode' => array( 'Log in with a verification code', 'ورود با کد تأیید' ),
 		'code_title' => array( 'Enter your verification code', 'کد تأیید را وارد کنید' ),
-		'code_intro' => array( 'We sent a text. Your code is checked automatically after the sixth digit.', 'کد پیامک شد. با تکمیل ۶ رقم، کد خودکار بررسی می‌شود.' ),
+		'code_intro' => array( 'Enter the 6-digit code or paste the entire text message.', 'کد ۶ رقمی را وارد کنید یا کل پیامک را اینجا بچسبانید.' ),
 		'code' => array( 'Verification code', 'کد تأیید' ),
 		'verify' => array( 'Verify and continue', 'تأیید و ادامه' ),
 		'edit_phone' => array( 'Change number', 'ویرایش شماره' ),

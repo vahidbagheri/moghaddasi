@@ -118,6 +118,20 @@ const html = execFileSync(process.env.VOICEWEB_PHP || 'php', [
     await loggedIn();
     checks.push('pasted SMS accepts the current hostname only');
 
+    await start('carrier');
+    await paste('کد ورود\n\n@other.test #123456\nلغو11');
+    assert.equal(await code.inputValue(), '');
+    await paste('کد ورود\n\n@voiceweb-auth.test #123456\nلغو12');
+    assert.equal(await code.inputValue(), '');
+    await paste('کد ورود آکادمی محمود مقدسی\r\n\r\n@voiceweb-auth.test #123456\r\nلغو11');
+    await loggedIn();
+    checks.push('carrier footer is ignored only for a matching SMS origin and known suffix');
+
+    await start('carrier-localized');
+    await paste('کد ورود\n\n@voiceweb-auth.test #۱۲۳۴۵۶\n\u200fلغو ۱۱');
+    await loggedIn();
+    checks.push('localized digits and RTL marks in the carrier footer');
+
     await start('resend');
     await modal.locator('[data-vwa-resend]').click();
     await page.waitForFunction(() => window.listeners.length === 2);
